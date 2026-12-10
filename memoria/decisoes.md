@@ -1,0 +1,33 @@
+# Decisões
+
+- 2026-12-09: spec e design ficam congelados depois de aprovados; mudança só com permissão. **Por quê:** controlar o escopo entre agentes.
+- 2026-12-09: desenvolvimento em etapas, com TDD e subagentes. **Por quê:** controle e testes graduais.
+- 2026-12-09: azul como gradiente principal, retrato, claro e escuro, sem emojis. **Por quê:** o usuário quer visual moderno sem cara de IA.
+- 2026-12-09: distribuição pela Play Store; vale a política dela sobre a proteção total: senha protege tudo no app, desinstalar só tem atrito (administrador do dispositivo), sem bloqueio. **Por quê:** a Play proíbe usar Acessibilidade para impedir desinstalação fora de controle parental/empresarial.
+- 2026-12-09: senha esquecida tem saída após espera longa (ex.: 48h). **Por quê:** não deixar a pessoa presa.
+- 2026-12-09: sites bloqueados com escolha entre DNS Privado (guiado) e VPN local, explicando as limitações de cada um. **Por quê:** ocupar a vaga de VPN é custoso para o usuário.
+- 2026-12-09: app em português e inglês, conforme o idioma do aparelho. **Por quê:** escolha do usuário.
+- 2026-12-09: primeira versão tem "sempre ligado", horários, limite diário e pausa temporária. **Por quê:** escolha do usuário.
+- 2026-12-09: usar os agentes globais de `~/.claude/agents/`, sem cópias no projeto nem `general-purpose` no lugar. **Por quê:** estão configurados de forma mais completa e correta.
+- 2026-12-09: um único bloqueio (o que + quando), sem vários com nome (P-17, D-01). **Por quê:** menos telas, conflitos e testes.
+- 2026-12-09: DNS padrão sugerido é CleanBrowsing Adult (P-08, D-06). **Por quê:** não força o modo restrito do YouTube.
+- 2026-12-09: Android mínimo 9, `minSdk 28` (P-12). **Por quê:** todos os aparelhos com DNS Privado e menos casos de teste.
+- 2026-12-09: com senha definida, sem ela só dá para ligar mais bloqueios (P-01). **Por quê:** a pessoa pode se restringir mais, nunca menos.
+- 2026-12-09: senha de controle com no mínimo 10 caracteres, com letra, número, caractere especial e maiúscula (P-02, D-04); esquecida libera após 48h com o aparelho ligado. **Por quê:** o usuário quer senha forte.
+- 2026-12-09: pausa de 5/15/30 min, máximo 3 por dia, fora do limite diário (P-03). **Por quê:** escolha do usuário.
+- 2026-12-09: ao bloquear Shorts/Reels o app volta sozinho e mostra mensagem pequena na parte de baixo ("BrainRotBlocker bloqueou os Reels/Shorts"); sem tela cheia (D-02, D-12). **Por quê:** escolha do usuário.
+- 2026-12-09: marcados no primeiro uso: Shorts, Reels (mensagens "Visíveis") e TikTok inteiro (P-05, D-10). **Por quê:** escolha do usuário.
+- 2026-12-09: relógio alterado com senha definida faz "Horários" valer o tempo todo por 24h (P-04); público só adulto (P-15); política de privacidade no GitHub Pages (P-14); histórico de eventos no aparelho (P-16); azul para "protegido", Figtree, ícones genéricos (design); tema e idioma no app, dias da semana no limite diário (D-05, D-07, D-08). **Por quê:** recomendações aceitas pelo usuário.
+- 2026-12-09: Kwai, Facebook Reels, Snapchat Spotlight (P-06) e leitura da barra do navegador (P-09) ficam de fora. **Por quê:** escolha do usuário.
+- 2026-12-09: detecção quebrada oferece desbloquear só o app afetado, sem pedir senha (P-13). **Por quê:** falha do BrainRotBlocker não pode prender a pessoa.
+- 2026-12-09: "Para você" do Instagram é uma chave que o usuário liga ou não (P-18). **Por quê:** escolha do usuário.
+- 2026-12-09: mensagem de bloqueio diz o que foi bloqueado (YT Shorts, IG Reels...). App bloqueado inteiro (ex.: TikTok) deve ser fechado também do segundo plano, se o Android permitir (a confirmar). **Por quê:** escolha do usuário.
+- 2026-12-09: outros apps de YouTube (ReVanced, NewPipe) ficam de fora (P-07). **Por quê:** escolha do usuário.
+- 2026-12-09: sites ficam sempre bloqueados, sem seguir horários (P-10); sem modo ADB (P-11). **Por quê:** escolha do usuário.
+- 2026-12-09: desinstalar é permitido depois que o usuário desativar o administrador do dispositivo; sem trava total. **Por quê:** confirma a decisão de só atrito.
+- 2026-12-09: com senha definida, se DNS Privado ou VPN forem desligados por fora, fechar os navegadores até religar; não travar telas do sistema. **Por quê:** o Android não deixa travar o DNS e travar Configurações arrisca reprovação na Play.
+- 2026-12-09: desbloqueio sem senha só quando a detecção não reconhece nada (A-04); bloqueio errado não oferece. **Por quê:** difícil de burlar.
+- 2026-12-09: pausa não libera navegadores fechados por filtro desligado (A-01); TikTok marcado mesmo sem estar instalado (A-02). **Por quê:** sites nunca pausam; instalar depois já nasce bloqueado.
+- 2026-12-09: padrões aceitos: sem plano B para o "voltar" (A-06), mudança de data não coberta no limite diário (A-07), maiúscula conta como letra e espaço não é especial (A-05), aviso de navegador sem mandar religar (A-09). **Por quê:** aceitos pelo usuário.
+- 2026-12-09: no Android 9 a 13, encerrar também o processo de fundo do app bloqueado inteiro (A-08). **Por quê:** o usuário pediu para fechar o TikTok até do segundo plano.
+- 2026-12-09: especificação e design APROVADOS e congelados, incluindo A-03, A-10, D-09, D-11 e o desbloqueio só quando nada é reconhecido. **Por quê:** aprovação do usuário. Desenvolvimento começa na próxima sessão.
