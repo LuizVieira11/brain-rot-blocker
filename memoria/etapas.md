@@ -1,0 +1,59 @@
+# Etapas de desenvolvimento
+
+Ordem aprovada em 2026-12-10: do mais simples ao mais difícil. Entrega, testes e roteiro resumidos estão na seção 7 da spec; casos por regra, na seção 8. Aqui ficam as tarefas, o que cada etapa precisa e quando está pronta.
+
+Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `CLAUDE.md`, teste manual no aparelho e aprovação do usuário antes da próxima.
+
+## Etapa 0 — Leituras e sonda (sem código) — pendente
+- Ler answer/18100766 (`isAccessibilityTool`) e confirmar Android 17 com Proteção Avançada. Pode invalidar o produto.
+- Sonda da RN-09, no aparelho: `uiautomator dump` do visualizador do Instagram antes e depois de passar de vídeo; ver se algo muda na árvore ou se há evento de rolagem.
+- Precisa: aparelho do usuário com depuração USB e Instagram logado. Os dumps têm conteúdo pessoal: não versionar sem limpar.
+- Pronta quando: resultado das duas leituras e da sonda registrado e usuário decidiu seguir.
+
+## Etapa 1 — App inteiro (TikTok, YouTube, Instagram) — pendente
+- `android-minSdk` 28 em `gradle/libs.versions.toml`.
+- `shared`: catálogo (RN-01), `Recurso`/`Alvo`/`Acao`, `decidir` mínimo (sempre ligado, configuração fixa), texto da mensagem.
+- `androidApp`: serviço de Acessibilidade, `<queries>`, mensagem sobreposta (RN-15), `killBackgroundProcesses` só no 9 a 13 (RN-07).
+- Sem telas: o serviço é ligado à mão nas configurações.
+- Atenção: YouTube pode ficar em miniatura (picture-in-picture) ao ir para a tela inicial.
+- Pronta quando: abrir TikTok ou Lite cai na tela inicial com a mensagem.
+
+## Etapa 2 — Shorts do YouTube — pendente
+- Exportar árvore no build debug; gravar fixtures reais (aba, feed, busca, link, início, vídeo comum).
+- `NoTela`, `classificar` para YouTube, ação voltar com repetição e intervalo (RN-06).
+- Precisa: aparelho com YouTube (IDs de view não confirmados).
+- Pronta quando: nenhum caminho abre o player de Shorts e vídeo longo continua tocando.
+
+## Etapa 3 — Aba Reels — pendente
+- Fixtures do Instagram: aba Reels, feed, Direct, perfil, stories, busca.
+- Classificador do Instagram e saída da aba (RN-08).
+- Pronta quando: a aba sai ao entrar e o resto do Instagram funciona.
+
+## Etapa 4 — Um vídeo por vez — pendente (a mais incerta)
+- Máquina de estados pura: primeiro item liberado; troca de item → voltar (RN-09).
+- Depende da sonda da Etapa 0 e das fixtures da Etapa 3.
+- Pronta quando: vídeo do Direct, Explorar, perfil e feed toca e não passa.
+- Se for inviável: parar e levar alternativas ao usuário (muda a spec).
+
+## Etapa 5 — Explorar e "Para você" — pendente
+- Modo "Só busca": tocar no campo de busca (`CLICAR`); voltar da busca sai. "Bloquear tudo": sai ao entrar (RN-10).
+- "Para você": tocar em "Seguindo", senão voltar (RN-11). Depende do idioma do Instagram.
+- Pronta quando: dá para buscar um amigo no "Só busca" sem navegar pela grade.
+
+## Etapa 6 — Tempo e decisão — pendente
+- Tudo puro em `shared`: modos, faixas, limite diário, pausa, TMA, ajuste suspeito, detecção quebrada.
+- Pronta quando: RN-20 a RN-31, RN-13 e RN-16 testados e conferidos no aparelho com configuração fixa.
+
+## Etapa 7 — Persistência e telas — pendente
+- `SharedPreferences`, divulgação, permissões, "o que bloquear", "quando", Início, tema, idioma.
+- Confirmar inversão de strings (inglês em `values`, pt em `values-pt`).
+- Pronta quando: primeiro uso completo em pt e en, claro e escuro.
+
+## Etapa 8 — Senha, administrador e histórico — pendente
+- RN-40 a RN-46. Medir o PBKDF2 no aparelho mais fraco.
+
+## Etapa 9 — DNS Privado e navegadores — pendente
+- RN-50 a RN-54, RN-58, RN-59. Sem serviço novo. Depende da senha.
+
+## Etapa 10 — VPN local de DNS — pendente
+- RN-55 a RN-57. Parser DNS, cache, DoT. Maior volume de código de rede; medir lentidão e bateria.

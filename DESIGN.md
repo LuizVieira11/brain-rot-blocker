@@ -269,11 +269,12 @@ Continua liberado: busca, inscrições, vídeos e música.       bodyMedium, onS
 - "O app inteiro" ligado: as outras chaves do cartão ficam ligadas e desabilitadas (38% de opacidade) com o texto "Incluído em O app inteiro".
 - Estados: padrão, pressionado (ripple), desabilitado, **sem permissão** (chaves funcionam, mas o cartão mostra uma linha `warning` no topo: "Precisa da Acessibilidade para funcionar"), **app não instalado** (cartão em `onSurfaceVariant`, rótulo "Não instalado", chaves utilizáveis, para valer quando instalar, e desligadas por padrão. O TikTok vem marcado mesmo sem estar instalado).
 
-### 4.4 Seletor Bloqueado / Visível
+### 4.4 Seletor do Explorar
 
-Para opções de dois valores dentro de um item ("Reels enviados por mensagem").
+Para opções de dois valores dentro de um item: no Explorar, "Só busca" (padrão) ou "Bloquear tudo". Aparece abaixo da chave "Explorar" só quando ela está ligada.
 - `SingleChoiceSegmentedButtonRow` do M3 com dois `SegmentedButton`; selecionado = `secondaryContainer` + ícone `check`; altura 40 dp com alvo de 48 dp.
-- Rótulo à esquerda em bodyMedium `onSurfaceVariant`; se o texto ou a fonte crescer, o seletor desce para a linha de baixo, ocupando a largura toda.
+- Rótulo "Modo" à esquerda em bodyMedium `onSurfaceVariant`; se o texto ou a fonte crescer, o seletor desce para a linha de baixo, ocupando a largura toda.
+- Com "Bloquear tudo", linha de apoio abaixo em bodyMedium `onSurfaceVariant`: "A busca de pessoas e assuntos deixa de funcionar".
 - Pode ser `@ExperimentalMaterial3Api` na versão do projeto: aceitar o `@OptIn`.
 
 ### 4.5 Rodapé de ação
@@ -421,13 +422,15 @@ O que o app lê
 Para que
 - Reconhecer Shorts, Reels, Explorar, "Para você" e os apps que você
   marcou.
-- Liberar o Reel que você recebeu em mensagem, se você deixar.
+- Deixar você ver um vídeo por vez no Instagram, sem passar para o
+  próximo.
 
 O que o app faz
 - Volta uma tela ou vai para a tela inicial.
 - No Android 13 ou anterior, também encerra em segundo plano o app
   que você bloqueou inteiro.
 - No feed "Para você", toca em "Seguindo".
+- No Explorar, se você escolher "Só busca", toca no campo de busca.
 - Mostra uma mensagem curta na parte de baixo da tela.
 
 Para onde vai
@@ -491,8 +494,8 @@ Continua liberado: busca, inscrições, vídeos e música.
 
 [ic] Instagram
 ┌ Reels                        (i) [==(o)] ┐
-│ Reels enviados por mensagem  [Bloqueado | ✓ Visível] │
-│ Explorar                         [(o)==] │
+│ Explorar                         [==(o)] │
+│ Modo        [✓ Só busca | Bloquear tudo] │
 │ Feed "Para você"             (i) [(o)==] │
 └ O app inteiro                    [(o)==] ┘
 Continua liberado: mensagens, stories e posts de quem você segue.
@@ -702,7 +705,7 @@ Sobre
   - Contagens regressivas anunciam só a cada minuto (texto oculto atualizado por minuto, `liveRegion` educado), não a cada segundo.
   - Títulos de tela marcados com `heading()`; ordem de leitura = ordem visual.
   - Avisos de permissão com `liveRegion = Polite` quando aparecem.
-- **Fonte grande**: testar com 200% de escala. Nada de altura fixa em itens com texto; o seletor Bloqueado/Visível e o rodapé passam a empilhar (rótulo acima, botão em largura cheia). Textos não cortam com reticências em botões; quebram linha.
+- **Fonte grande**: testar com 200% de escala. Nada de altura fixa em itens com texto; o seletor do Explorar e o rodapé passam a empilhar (rótulo acima, botão em largura cheia). Textos não cortam com reticências em botões; quebram linha.
 - **Contraste**: tabela 2.4; nenhum texto abaixo de 4,5:1, nenhum controle abaixo de 3:1.
 - **Cor não é o único sinal**: sempre ícone + texto.
 - **Redução de movimento**: ver 3.6.

@@ -16,7 +16,7 @@
 - 2026-12-09: senha de controle com no mínimo 10 caracteres, com letra, número, caractere especial e maiúscula (P-02, D-04); esquecida libera após 48h com o aparelho ligado. **Por quê:** o usuário quer senha forte.
 - 2026-12-09: pausa de 5/15/30 min, máximo 3 por dia, fora do limite diário (P-03). **Por quê:** escolha do usuário.
 - 2026-12-09: ao bloquear Shorts/Reels o app volta sozinho e mostra mensagem pequena na parte de baixo ("BrainRotBlocker bloqueou os Reels/Shorts"); sem tela cheia (D-02, D-12). **Por quê:** escolha do usuário.
-- 2026-12-09: marcados no primeiro uso: Shorts, Reels (mensagens "Visíveis") e TikTok inteiro (P-05, D-10). **Por quê:** escolha do usuário.
+- 2026-12-09: marcados no primeiro uso: Shorts, Reels e TikTok inteiro (P-05, D-10). **Por quê:** escolha do usuário.
 - 2026-12-09: relógio alterado com senha definida faz "Horários" valer o tempo todo por 24h (P-04); público só adulto (P-15); política de privacidade no GitHub Pages (P-14); histórico de eventos no aparelho (P-16); azul para "protegido", Figtree, ícones genéricos (design); tema e idioma no app, dias da semana no limite diário (D-05, D-07, D-08). **Por quê:** recomendações aceitas pelo usuário.
 - 2026-12-09: Kwai, Facebook Reels, Snapchat Spotlight (P-06) e leitura da barra do navegador (P-09) ficam de fora. **Por quê:** escolha do usuário.
 - 2026-12-09: detecção quebrada oferece desbloquear só o app afetado, sem pedir senha (P-13). **Por quê:** falha do BrainRotBlocker não pode prender a pessoa.
@@ -30,4 +30,7 @@
 - 2026-12-09: pausa não libera navegadores fechados por filtro desligado (A-01); TikTok marcado mesmo sem estar instalado (A-02). **Por quê:** sites nunca pausam; instalar depois já nasce bloqueado.
 - 2026-12-09: padrões aceitos: sem plano B para o "voltar" (A-06), mudança de data não coberta no limite diário (A-07), maiúscula conta como letra e espaço não é especial (A-05), aviso de navegador sem mandar religar (A-09). **Por quê:** aceitos pelo usuário.
 - 2026-12-09: no Android 9 a 13, encerrar também o processo de fundo do app bloqueado inteiro (A-08). **Por quê:** o usuário pediu para fechar o TikTok até do segundo plano.
+- 2026-12-10: Instagram: um vídeo pode abrir (Explorar, busca, conversa, perfil, feed), mas nunca passar para o próximo; aba Reels continua bloqueada; seletor de Reels em mensagens removido. **Por quê:** o problema é a rolagem de vídeos, não ver um vídeo específico.
+- 2026-12-10: Explorar tem dois modos, "Só busca" (padrão; o app toca no campo de busca) e "Bloquear tudo". **Por quê:** a pessoa não pode perder, sem escolher, a busca de amigos e interesses.
+- 2026-12-10: etapas ordenadas do mais simples ao mais difícil (spec 7, `etapas.md`). **Por quê:** pedido do usuário.
 - 2026-12-09: especificação e design APROVADOS e congelados, incluindo A-03, A-10, D-09, D-11 e o desbloqueio só quando nada é reconhecido. **Por quê:** aprovação do usuário. Desenvolvimento começa na próxima sessão.

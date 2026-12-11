@@ -1,6 +1,7 @@
 # Especificação — BrainRotBlocker
 
 > **APROVADA pelo usuário em 2026-12-09. Congelada:** vale a regra "Especificação congelada" do `CLAUDE.md`.
+> **Alterada com aprovação em 2026-12-10:** Reels um vídeo por vez (RN-08, RN-09), Explorar com dois modos (RN-10), fim do seletor de Reels em mensagens e etapas ordenadas por dificuldade (seção 7).
 > Itens marcados **[NV]** não foram confirmados em fonte oficial e precisam de prova no aparelho ou de leitura da fonte antes de virar compromisso.
 
 ---
@@ -18,7 +19,7 @@ Um app Android que impede o consumo de vídeo curto com rolagem infinita (Shorts
 ### 1.3 Escopo da primeira versão
 1. Um único bloqueio (o que bloquear + quando), por recurso, via serviço de Acessibilidade:
    - YouTube: Shorts; app inteiro.
-   - Instagram: Reels (com a opção "Reels enviados em mensagens: Bloqueados | Visíveis"), Explorar, feed "Para você", app inteiro.
+   - Instagram: Reels (aba bloqueada; um vídeo por vez fora dela), Explorar ("Só busca" ou "Bloquear tudo"), feed "Para você", app inteiro.
    - TikTok (e TikTok Lite): app inteiro.
 2. Quando bloquear: sempre ligado, horários, limite diário, pausa temporária.
 3. Bloqueio de sites adultos e maliciosos por DNS, à escolha do usuário: DNS Privado do Android (ativação guiada e verificada) ou VPN local só de DNS. Com senha definida, desligar o filtro por fora faz os navegadores irem para a tela inicial até religar (RN-58).
@@ -50,7 +51,7 @@ Um `AccessibilityService` recebe eventos (`TYPE_WINDOW_STATE_CHANGED`, `TYPE_WIN
 
 - Ação padrão: `performGlobalAction(GLOBAL_ACTION_BACK)`. Se a tela bloqueada persistir após 2 voltas em 1,5 s (ex.: Short aberto por link, sem tela anterior no app), `GLOBAL_ACTION_HOME`.
 - Mensagem pequena na parte de baixo da tela (RN-15), via janela `TYPE_ACCESSIBILITY_OVERLAY`, que o serviço de Acessibilidade pode criar sem a permissão de sobreposição (`SYSTEM_ALERT_WINDOW`). Não há tela de bloqueio.
-- Padrão confirmado em projetos e artigos (Shorts-Blocker, FeedLock, artigo DEV de V. Pathak): casar `viewIdResourceName`/texto e dar "voltar". IDs reais de YouTube e Instagram **não** foram confirmados em código lido **[NV]**; serão levantados com `uiautomator dump` e com a captura do próprio serviço na Etapa 1.
+- Padrão confirmado em projetos e artigos (Shorts-Blocker, FeedLock, artigo DEV de V. Pathak): casar `viewIdResourceName`/texto e dar "voltar". IDs reais de YouTube e Instagram **não** foram confirmados em código lido **[NV]**; serão levantados com `uiautomator dump` e com a captura do próprio serviço nas Etapas 2 a 5.
 
 ### 2.2 YouTube (`com.google.android.youtube`)
 | Recurso | Como detectar | Fragilidade |
@@ -65,13 +66,12 @@ Um `AccessibilityService` recebe eventos (`TYPE_WINDOW_STATE_CHANGED`, `TYPE_WIN
 | Recurso | Como detectar | Fragilidade |
 |---|---|---|
 | Aba Reels | ID da aba (artigo cita `tab_clips` **[NV]**) + visualizador de clips | Alta; artigo afirma que o Instagram muda IDs com frequência. |
-| Reel fora do Direct (feed, perfil, Explorar) | Visualizador de clips sem origem Direct | Alta. |
-| Reel recebido no Direct | Máquina de estados: tela anterior era conversa do Direct, abre o visualizador, primeiro item liberado, troca de item (rolagem do pager) dispara "voltar" | **Muito alta e sem precedente encontrado [NV].** Nenhum projeto pesquisado faz essa distinção. Pode ser inviável se o Instagram não expuser a troca de item. |
-| Explorar | Grade do Explorar sem busca digitada | Alta. A busca fica dentro da aba Explorar; separar "grade" de "resultado de busca" depende da árvore real **[NV]**. |
+| Reel aberto fora da aba Reels (Explorar, busca, Direct, perfil, feed) | Visualizador de clips; primeiro vídeo liberado, troca de item (rolagem do pager) dispara "voltar" | **Muito alta [NV].** Pode ser inviável se o Instagram não expuser a troca de item. |
+| Explorar | Grade do Explorar sem busca digitada; no modo "Só busca", tocar no campo de busca | Alta. A busca fica dentro da aba Explorar; separar "grade" de "resultado de busca" depende da árvore real **[NV]**. |
 | Feed "Para você" | Aba/alternador "Para você" selecionado na tela inicial | Alta e dependente de idioma (texto "Para você"/"For you"). Ação proposta: clicar em "Seguindo"; se não achar, voltar **[NV]**. |
 | App inteiro | Pacote em primeiro plano | Baixa. |
 
-Continua liberado: Direct, perfis, stories, busca, publicações de quem a pessoa segue.
+Continua liberado: Direct, perfis, stories, busca, publicações de quem a pessoa segue e um vídeo por vez (RN-09).
 
 ### 2.4 TikTok
 Pacotes: `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, TikTok Lite `com.zhiliaoapp.musically.go` **[NV]**. Só "app inteiro": o app é o próprio feed infinito. Baixa fragilidade.
@@ -89,7 +89,7 @@ Pacotes: `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, TikTok Lite `co
 #### Opção B — VPN local só de DNS
 - `VpnService` cria uma interface com rota só para um IP de DNS fictício; o sistema passa a mandar as consultas DNS para ela; o app encaminha cada consulta ao provedor por **DoT (TLS, porta 853)**, com validação de certificado, e devolve a resposta. Nenhum outro tráfego passa pelo app.
 - Encaminhar em DoT, e não em UDP aberto, atende à exigência da Play de criptografar dados do túnel e evita que a operadora veja ou altere as consultas.
-- Lentidão: cada consulta nova soma o tempo de ida e volta do DoT; com cache respeitando o TTL, o impacto em navegação comum tende a ser pequeno **[NV — medir na Etapa 7]**. O restante do tráfego não passa pela VPN, então velocidade de download e streaming não mudam.
+- Lentidão: cada consulta nova soma o tempo de ida e volta do DoT; com cache respeitando o TTL, o impacto em navegação comum tende a ser pequeno **[NV — medir na Etapa 10]**. O restante do tráfego não passa pela VPN, então velocidade de download e streaming não mudam.
 - Quebra de apps: a VPN ocupa a **única vaga** de VPN do Android (confirmado: "The existing interface is deactivated when a new one is created", doc do `VpnService`; README do NetGuard). Se o usuário ligar outra VPN (trabalho, privacidade), a nossa cai. Alguns apps (bancos, jogos, streaming) estranham VPN ativa **[NV]**. Com "Bloquear conexões sem VPN" ligado, uma falha do serviço deixa o aparelho sem internet.
 - Não segue horários nem pausa: os sites ficam sempre bloqueados (RN-57).
 - Bateria: só acorda quando há consulta DNS **[NV — medir]**.
@@ -151,7 +151,7 @@ Os apps-alvo atualizam com frequência e os IDs mudam. Mitigação (RN-13): o cl
 ### 3.1 Acessibilidade (Política de uso da API de Acessibilidade — support.google.com/googleplay/android-developer/answer/10964491)
 - O app **não** pode declarar `isAccessibilityTool` (reservado a apps cuja função principal é apoiar pessoas com deficiência; bem-estar digital e controle parental não se qualificam).
 - Exigido e incorporado:
-  1. **Divulgação em destaque dentro do app**, separada de outras, antes de levar à tela de Acessibilidade, dizendo o que é lido, para quê, o que o app faz e que nada sai do aparelho. Botões "Aceitar e abrir configurações" e "Recusar". Recusar mantém o app utilizável para sites (RN-62). A divulgação precisa ser exata: o serviço **recebe** o conteúdo da tela, inclusive as conversas do Instagram (RN-09 precisa reconhecer a conversa para liberar o Reel recebido). Texto:
+  1. **Divulgação em destaque dentro do app**, separada de outras, antes de levar à tela de Acessibilidade, dizendo o que é lido, para quê, o que o app faz e que nada sai do aparelho. Botões "Aceitar e abrir configurações" e "Recusar". Recusar mantém o app utilizável para sites (RN-62). A divulgação precisa ser exata: o serviço **recebe** o conteúdo da tela, inclusive as conversas do Instagram (a conversa é uma das telas do Instagram que o serviço recebe). Texto:
 
      ```
      Como o BrainRotBlocker usa a Acessibilidade
@@ -168,13 +168,15 @@ Os apps-alvo atualizam com frequência e os IDs mudam. Mitigação (RN-13): o cl
      Para que
      - Reconhecer Shorts, Reels, Explorar, "Para você" e os apps que você
        marcou.
-     - Liberar o Reel que você recebeu em mensagem, se você deixar.
+     - Deixar você ver um vídeo por vez no Instagram, sem passar para o
+       próximo.
 
      O que o app faz
      - Volta uma tela ou vai para a tela inicial.
      - No Android 13 ou anterior, também encerra em segundo plano o app
        que você bloqueou inteiro.
      - No feed "Para você", toca em "Seguindo".
+     - No Explorar, se você escolher "Só busca", toca no campo de busca.
      - Mostra uma mensagem curta na parte de baixo da tela.
 
      Para onde vai
@@ -187,7 +189,7 @@ Os apps-alvo atualizam com frequência e os IDs mudam. Mitigação (RN-13): o cl
   3. **Listagem na Play** citando o uso da Acessibilidade.
   4. **Declaração no Play Console** com vídeo mostrando a divulgação, a aceitação e a recusa. Mandar navegadores para a tela inicial (RN-58) é parte do uso declarado. Mudança de uso exige nova declaração.
 - Proibido: impedir desativar ou desinstalar. O app só detecta e avisa (RN-32, RN-45).
-- **Ações autônomas (confirmado no texto oficial de answer/10964491, lido em 2026-12-09):** "Any use of the Accessibility API that enables an app to autonomously initiate, plan, and execute actions or decisions is strictly prohibited. This does not prohibit deterministic, rule-based automation, where behavior follows a static, human-defined script (for example, 'If Trigger X occurs, perform Action Y')." A mesma política exige que ações feitas em nome do usuário tenham "propósito estreito e claramente entendido". O mecanismo do app é exatamente esse caso permitido: o usuário define a regra (bloquear Shorts nos horários X) e o serviço executa uma ação fixa (voltar, ir ao início, clicar em "Seguindo", encerrar o processo de fundo do app bloqueado inteiro no Android 9 a 13) quando a tela é detectada. Para manter isso inequívoco: (a) toda ação deriva de uma regra visível que o usuário ligou (RN-28); (b) o conjunto de ações é fechado (`Acao` em 6.1) e nenhuma é escolhida por modelo, aprendizado ou heurística de "intenção"; (c) a divulgação (O3 do `DESIGN.md`) diz quais ações o app executa. Data de vigência dessa redação **[NV]**. Não há plano B caso a revisão da Play objete à ação "voltar" (decisão do usuário).
+- **Ações autônomas (confirmado no texto oficial de answer/10964491, lido em 2026-12-09):** "Any use of the Accessibility API that enables an app to autonomously initiate, plan, and execute actions or decisions is strictly prohibited. This does not prohibit deterministic, rule-based automation, where behavior follows a static, human-defined script (for example, 'If Trigger X occurs, perform Action Y')." A mesma política exige que ações feitas em nome do usuário tenham "propósito estreito e claramente entendido". O mecanismo do app é exatamente esse caso permitido: o usuário define a regra (bloquear Shorts nos horários X) e o serviço executa uma ação fixa (voltar, ir ao início, clicar em "Seguindo", tocar no campo de busca do Explorar, encerrar o processo de fundo do app bloqueado inteiro no Android 9 a 13) quando a tela é detectada. Para manter isso inequívoco: (a) toda ação deriva de uma regra visível que o usuário ligou (RN-28); (b) o conjunto de ações é fechado (`Acao` em 6.1) e nenhuma é escolhida por modelo, aprendizado ou heurística de "intenção"; (c) a divulgação (O3 do `DESIGN.md`) diz quais ações o app executa. Data de vigência dessa redação **[NV]**. Não há plano B caso a revisão da Play objete à ação "voltar" (decisão do usuário).
 - **Risco:** um anúncio de política de 2026-10-29 (answer/18100766) "esclarece o uso de `isAccessibilityTool`" com prazo de 30 dias; o texto não foi lido **[NV]**. Precisa ser lido antes da Etapa 1.
 
 ### 3.2 VpnService (Política de permissões — answer/16558241 e answer/12564964)
@@ -225,9 +227,9 @@ Navegação por estado em Compose, sem biblioteca. Retrato, claro e escuro, grad
 4. **Bloqueio, passo 1 de 2 ("O que bloquear")** (referência: ShortStop):
    - Cartão por app do catálogo; apps instalados vêm pré-selecionados, o TikTok vem marcado mesmo sem estar instalado e os não instalados aparecem com "Não instalado" (RN-02).
    - YouTube: chaves "Shorts", "App inteiro".
-   - Instagram: "Reels" (com seletor "Reels enviados em mensagens: Bloqueados | Visíveis"), "Explorar", "Feed Para você", "App inteiro".
+   - Instagram: "Reels", "Explorar" (ligada, mostra "Só busca | Bloquear tudo"), "Feed Para você", "App inteiro".
    - TikTok: "App inteiro".
-   - Texto por app: "Continua liberado: busca, inscrições, vídeos..." (YouTube) e "Continua liberado: Direct, perfis, stories, busca" (Instagram).
+   - Texto por app: "Continua liberado: busca, inscrições, vídeos..." (YouTube) e "Continua liberado: Direct, perfis, stories, busca" (Instagram; com "Bloquear tudo", avisa que a busca deixa de funcionar).
    - Rodapé fixo: "N itens bloqueados" (RN-03) e botão "Quando bloquear".
 5. **Bloqueio, passo 2 de 2 ("Quando bloquear")**: opções exclusivas "Sempre ligado", "Horários" (editor de faixas e dias), "Limite diário" (minutos e dias). Botão "Ativar".
 6. **Bloquear sites?** Explica DNS Privado x VPN local x Nenhum, com limitações de cada um.
@@ -264,15 +266,15 @@ Convenções: **TMA** = tempo monotônico acumulado (RN-29), em ms, que só avan
 
 ### 5.1 Alvos e detecção
 - **RN-01 Catálogo.** Alvos da v1: YouTube `com.google.android.youtube` (Shorts, App inteiro); Instagram `com.instagram.android` (Reels, Explorar, Para você, App inteiro); TikTok `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, `com.zhiliaoapp.musically.go` (App inteiro, um único cartão "TikTok").
-- **RN-02 Pré-seleção.** No primeiro uso, cada app instalado do catálogo vem com os recursos padrão ligados: YouTube Shorts, Instagram Reels com DM "Visíveis", TikTok app inteiro. O TikTok vem marcado mesmo sem estar instalado, para já nascer bloqueado. App não instalado: cartão com "Não instalado", chaves utilizáveis e, fora o TikTok, desligadas; o que for ligado passa a valer quando o app for instalado.
-- **RN-03 Contagem.** "N itens bloqueados" = número de chaves ligadas, sendo que "App inteiro" ligado conta 1 e as demais chaves daquele app não somam. O seletor de DM não é item. N = 0 desabilita "Quando bloquear".
+- **RN-02 Pré-seleção.** No primeiro uso, cada app instalado do catálogo vem com os recursos padrão ligados: YouTube Shorts, Instagram Reels, TikTok app inteiro. O TikTok vem marcado mesmo sem estar instalado, para já nascer bloqueado. App não instalado: cartão com "Não instalado", chaves utilizáveis e, fora o TikTok, desligadas; o que for ligado passa a valer quando o app for instalado.
+- **RN-03 Contagem.** "N itens bloqueados" = número de chaves ligadas, sendo que "App inteiro" ligado conta 1 e as demais chaves daquele app não somam. O modo do Explorar não é item. N = 0 desabilita "Quando bloquear".
 - **RN-04 App inteiro.** Ligado: as outras chaves do app aparecem ligadas e desabilitadas. Desligado: voltam ao valor anterior.
 - **RN-05 Shorts.** Com bloqueio vigente (RN-28) e Shorts ligado, se a tela classificada for o player de Shorts do YouTube, a ação é sair dele (RN-06), qualquer que seja a origem (aba, feed, busca, canal, link, notificação).
 - **RN-06 Ação de saída.** Primeiro `GLOBAL_ACTION_BACK`. Se a mesma tela bloqueada for classificada de novo após 2 voltas em até 1,5 s, `GLOBAL_ACTION_HOME`. Toda saída mostra a mensagem de RN-15. Não dispara mais de uma ação a cada 400 ms (evita laço). Não há tela de bloqueio nem botão sobre o app bloqueado.
 - **RN-07 App inteiro.** Com bloqueio vigente, app marcado como inteiro em primeiro plano → `GLOBAL_ACTION_HOME` + mensagem, a cada abertura. No Android 9 a 13 (API 28 a 33), em seguida `killBackgroundProcesses` no pacote bloqueado; no 14+, só a tela inicial (2.4). Só esta regra encerra processo: a ida ao início da RN-06 e da RN-58 não encerra nada.
-- **RN-08 Reels.** Aba Reels ou visualizador de Reels sem origem no Direct → saída (RN-06).
-- **RN-09 Reels do Direct.** "Bloqueados": o visualizador aberto a partir do Direct também sai (RN-08). "Visíveis": o visualizador cuja tela anterior classificada (até 3 s antes, sem outra tela entre elas) foi uma conversa do Direct é liberado **só no primeiro item**; qualquer troca de item (rolagem do pager ou mudança do item visível) → `GLOBAL_ACTION_BACK`, voltando à conversa. Reabrir o mesmo Reel pela conversa libera de novo. **[NV — viabilidade]**
-- **RN-10 Explorar.** Grade do Explorar → saída. Campo de busca e resultados de contas, áudios e hashtags continuam liberados. Abrir um Reel a partir da busca cai em RN-08. **[NV]**
+- **RN-08 Reels.** Com bloqueio vigente (RN-28) e Reels ligado, a aba Reels sai logo ao entrar (RN-06).
+- **RN-09 Um vídeo por vez.** Com bloqueio vigente e Reels ligado, um Reel aberto de fora da aba Reels (Explorar, busca, conversa, perfil ou feed) é liberado **só no primeiro vídeo**. Qualquer troca de vídeo (rolagem do pager ou mudança do item visível) → `GLOBAL_ACTION_BACK`. Abrir outro vídeo pela tela anterior libera de novo. **[NV — viabilidade]**
+- **RN-10 Explorar.** Chave com dois modos. **Só busca** (padrão ao ligar a chave): ao ver a grade, o app toca no campo de busca; se não achar o campo, ou se a pessoa voltar da busca para a grade, sai do Explorar (RN-06). Campo de busca e resultados de contas, áudios e hashtags continuam liberados. **Bloquear tudo:** sai ao entrar no Explorar (RN-06), e a tela de configuração avisa que a busca deixa de funcionar. Com a chave desligada, o Explorar é liberado. Vídeos abertos a partir do Explorar seguem a RN-09. **[NV]**
 - **RN-11 Para você.** É uma chave própria, que o usuário liga ou não (desligada por padrão). Ligada: feed inicial no modo "Para você" → clicar na opção "Seguindo"; se não existir na árvore, `GLOBAL_ACTION_BACK`. **[NV]**
 - **RN-12 Desempenho.** O serviço só recebe eventos dos pacotes-alvo ativos na configuração e, enquanto RN-58 estiver ativa, dos navegadores (lista atualizada quando a configuração ou o estado muda). Eventos do mesmo pacote são agrupados em janelas de 250 ms. Classificar uma árvore de até 2.000 nós leva < 20 ms no host de teste.
 - **RN-13 Detecção quebrada.** Por app-alvo, guarda o `versionCode` visto por último e o TMA da última tela reconhecida (bloqueável ou segura). Se o app ficou ≥ 3 min de TMA em primeiro plano, em ≥ 2 sessões, sem nenhuma tela reconhecida, marca "detecção possivelmente quebrada" para aquele app, mostra no Início e notifica uma vez por `versionCode`. Uma tela reconhecida desmarca. O app nunca passa a bloquear mais por causa disso; ele avisa e oferece RN-16.
@@ -298,7 +300,7 @@ Convenções: **TMA** = tempo monotônico acumulado (RN-29), em ms, que só avan
 
 ### 5.3 Senha de controle
 - **RN-40 Criação.** Opcional. Mínimo de 10 caracteres, com pelo menos uma letra, uma letra maiúscula, um número e um caractere especial (nem letra, nem dígito, nem espaço), digitada duas vezes iguais. Guardada como PBKDF2 (`PBKDF2WithHmacSHA256`), sal aleatório de 16 bytes, 120.000 iterações **[medir no aparelho mais fraco; reduzir se > 1 s]**. Nunca em texto puro, nunca em log.
-- **RN-41 O que exige senha.** Com senha definida, sem ela só dá para ligar mais bloqueios. Exigem senha: desligar chave, mudar o seletor de DM, trocar modo, editar faixas, limite ou dias, pausar, mudar método ou provedor de DNS, desligar a VPN pelo app, desligar o administrador pelo app, trocar ou remover a senha. São livres: ligar uma chave, ligar a proteção, religar a VPN, "Retomar agora", "Cancelar espera" (RN-44), tema e idioma. Única exceção que desliga sem senha: RN-16.
+- **RN-41 O que exige senha.** Com senha definida, sem ela só dá para ligar mais bloqueios. Exigem senha: desligar chave, passar o Explorar de "Bloquear tudo" para "Só busca", trocar modo, editar faixas, limite ou dias, pausar, mudar método ou provedor de DNS, desligar a VPN pelo app, desligar o administrador pelo app, trocar ou remover a senha. São livres: ligar uma chave, passar o Explorar de "Só busca" para "Bloquear tudo", ligar a proteção, religar a VPN, "Retomar agora", "Cancelar espera" (RN-44), tema e idioma. Única exceção que desliga sem senha: RN-16.
 - **RN-42 Sessão liberada.** Senha correta libera edição por 5 min de TMA ou até o app sair do primeiro plano, o que vier antes.
 - **RN-43 Tentativas.** As 4 primeiras erradas não têm espera; a 5ª errada gera espera de 1 min; cada erro seguinte dobra a espera (2, 4, 8... até 60 min). Durante a espera o campo fica desabilitado com contagem. Acerto zera. Contador e fim da espera são persistidos e medidos em TMA (reiniciar não zera nem encurta).
 - **RN-44 Esqueci a senha.** Inicia uma espera de 48 h de TMA (aparelho ligado). Durante a espera tudo segue bloqueado e a tela mostra o tempo restante e o aviso de que o tempo com o aparelho desligado não conta. Iniciar de novo não reinicia a contagem. Digitar a senha correta cancela. "Cancelar espera" também pode ser tocado sem senha, porque deixa a situação mais restrita (coerente com o `DESIGN.md` 5.7). Ao fim, a senha é removida, a configuração de bloqueio é mantida, e uma notificação avisa.
@@ -331,11 +333,11 @@ Convenções: **TMA** = tempo monotônico acumulado (RN-29), em ms, que só avan
 ### 6.1 Modelo de dados (commonMain, classes imutáveis)
 ```
 Recurso = YT_SHORTS | YT_APP | IG_REELS | IG_EXPLORAR | IG_PARA_VOCE | IG_APP | TIKTOK_APP
-ReelsDm = BLOQUEADOS | VISIVEIS
+ModoExplorar = SO_BUSCA | TUDO
 Modo = SEMPRE | HORARIOS | LIMITE_DIARIO
 Faixa(inicioMin: Int, fimMin: Int, dias: Set<DiaSemana>)
 MetodoSites = NENHUM | DNS_PRIVADO | VPN_LOCAL
-ConfigBloqueio(recursos: Set<Recurso>, reelsDm, modo, faixas: List<Faixa>, limiteMin,
+ConfigBloqueio(recursos: Set<Recurso>, modoExplorar, modo, faixas: List<Faixa>, limiteMin,
                diasLimite: Set<DiaSemana>, metodoSites, provedorId, listaPessoal: List<String>,
                protecaoLigada)       // uma só instância: há um único bloqueio
 Preferencia(tema: SISTEMA | CLARO | ESCURO)
@@ -346,7 +348,7 @@ EstadoTempo(tma, ultimoElapsed, bootCount, pausaAteTma?, pausasHoje, diaPausas,
 EstadoSenha(hash?, sal?, iteracoes, algoritmo, errosSeguidos, esperaAteTma?, esqueciInicioTma?, liberadoAteTma?)
 SaudeDeteccao(por pacote: versionCode, tmaUltimaTelaReconhecida, tmaSemReconhecer, sessoesSemReconhecer, avisado)
 NoTela(pacote, classe, viewId?, texto?, descricao?, selecionado, rolavel, filhos: List<NoTela>)
-Tela = YT_SHORTS_PLAYER | YT_SEGURA | IG_REELS_ABA | IG_REELS_VISUALIZADOR | IG_DIRECT_CONVERSA
+Tela = YT_SHORTS_PLAYER | YT_SEGURA | IG_REELS_ABA | IG_REELS_VISUALIZADOR
      | IG_EXPLORAR_GRADE | IG_EXPLORAR_BUSCA | IG_FEED_PARA_VOCE | IG_SEGURA | TIKTOK | DESCONHECIDA
 Alvo = Recurso | NAVEGADOR          // o que a mensagem (RN-15) nomeia
 Acao = NENHUMA | VOLTAR(alvo) | INICIO(alvo) | CLICAR(no, alvo)
@@ -375,11 +377,11 @@ Acao = NENHUMA | VOLTAR(alvo) | INICIO(alvo) | CLICAR(no, alvo)
 
 ### 6.4 Arquitetura
 **`shared/commonMain`** (puro, testado em `testAndroidHostTest`):
-- `deteccao/`: `NoTela`, `Tela`, assinaturas por app (dados), `classificar(raiz): Tela`, máquina de estados do Reel do Direct, `SaudeDeteccao`.
+- `deteccao/`: `NoTela`, `Tela`, assinaturas por app (dados), `classificar(raiz): Tela`, máquina de estados de um vídeo por vez, `SaudeDeteccao`.
 - `regras/`: `ConfigBloqueio`, `faixaVale(...)`, `dataLocal(epoch, offset)` (aritmética própria, sem biblioteca de datas), `atualizarTma`, `registrarConsumo`, `decidir(config, estadoTempo, estadoSites, temSenha, pacote, navegadores, tela, agora): Acao`, regras de senha (tentativas, esperas, esqueci) sem a criptografia, contagem de itens.
 - `sites/`: catálogo de provedores, `estadoDnsPrivado(...)`, parser de pacote DNS e montagem de resposta NXDOMAIN/SERVFAIL (puro, sobre `ByteArray`), cache por TTL.
 - `ui/`: telas Compose, estado e ViewModel. Recebe do Android uma interface pequena `Sistema` (abrir telas de configuração, estado do serviço, verificar DNS, hash de senha, ligar VPN), implementada em `androidApp`.
-- Strings em `composeResources/values/strings.xml` (pt-BR) e `composeResources/values-en/strings.xml`. A regra de RN-60 (pt → pt-BR, outro → inglês) pede inglês como fallback. Isso implica inverter (inglês em `values`, pt em `values-pt`), a ser confirmado na Etapa 4.
+- Strings em `composeResources/values/strings.xml` (pt-BR) e `composeResources/values-en/strings.xml`. A regra de RN-60 (pt → pt-BR, outro → inglês) pede inglês como fallback. Isso implica inverter (inglês em `values`, pt em `values-pt`), a ser confirmado na Etapa 7.
 
 **`androidApp`** (casca fina):
 - `BloqueioAccessibilityService`: converte `AccessibilityNodeInfo` → `NoTela`, chama `classificar`/`decidir`, executa a `Acao`, mostra a mensagem `TYPE_ACCESSIBILITY_OVERLAY`, amostra o tempo, escuta mudança de hora, fuso, tela e rede.
@@ -388,7 +390,7 @@ Acao = NENHUMA | VOLTAR(alvo) | INICIO(alvo) | CLICAR(no, alvo)
 - Testes de instrumentação só onde não há alternativa (ex.: hash no aparelho).
 
 ### 6.5 Dependências novas
-**Nenhuma proposta.** Alternativas avaliadas e recusadas: DataStore (SharedPreferences basta), kotlinx-datetime (aritmética de data com offset é pequena e testável), kotlinx-serialization (poucos campos), biblioteca de navegação (estado simples), biblioteca de DNS (o parser necessário é pequeno). Se a Etapa 7 mostrar que o parser DNS ou o TLS ficaram grandes demais, a inclusão de uma biblioteca volta como pedido de aprovação.
+**Nenhuma proposta.** Alternativas avaliadas e recusadas: DataStore (SharedPreferences basta), kotlinx-datetime (aritmética de data com offset é pequena e testável), kotlinx-serialization (poucos campos), biblioteca de navegação (estado simples), biblioteca de DNS (o parser necessário é pequeno). Se a Etapa 10 mostrar que o parser DNS ou o TLS ficaram grandes demais, a inclusão de uma biblioteca volta como pedido de aprovação.
 
 ---
 
@@ -402,16 +404,21 @@ Cada etapa: TDD (`CLAUDE.md`), testes citando os `RN`, roteiro manual no aparelh
 
 Fixtures de árvore ficam em `shared/src/androidHostTest/resources/fixtures/<app>/<versao>/<tela>.xml` (formato do `uiautomator dump`) e são convertidas em `NoTela` no teste com o parser XML da JVM (sem dependência).
 
-| # | Etapa | Por que nesta ordem | Testes automatizados | Roteiro manual |
+Ordem: do mais simples ao mais difícil, respeitando as dependências. O risco assumido é descobrir tarde se a RN-09 é viável; por isso a Etapa 0 já testa a troca de vídeo no aparelho. Detalhamento de cada etapa em `memoria/etapas.md`.
+
+| # | Etapa | Entrega | Testes automatizados | Roteiro manual |
 |---|---|---|---|---|
-| 0 | **Leituras pendentes** (sem código): texto do anúncio de política 18100766 e situação do Android 17/Proteção Avançada | Pode invalidar o produto | — | — |
-| 1 | **Espinha da detecção: Shorts do YouTube sempre bloqueado.** Mudar `android-minSdk` para 28 em `gradle/libs.versions.toml`. Modelo `NoTela`, classificador para `YT_SHORTS_PLAYER`/`YT_SEGURA`, serviço mínimo que volta, ação RN-06, mensagem RN-15, exportação de árvore no build debug | Maior risco técnico; prova que dá para ler e agir | Classificador sobre fixtures reais (aba Shorts, Short do feed, Short por link, início, vídeo comum); RN-06 (2 voltas → início; intervalo de 400 ms); RN-12 (tempo de classificação) | Ligar o serviço; abrir Shorts pela aba, pelo feed, pela busca e por link do WhatsApp; vídeo longo continua tocando |
-| 2 | **Instagram e TikTok**: Reels, Explorar, Para você, máquina do Reel do Direct, app inteiro | Segundo maior risco; decide se RN-09/10/11 são viáveis | Fixtures por tela; máquina de estados do Direct (primeiro item liberado, troca de item volta, origem expirada após 3 s, modo "Bloqueados"); RN-03/RN-04 | Mandar um Reel para si pelo Direct, assistir, tentar rolar; aba Reels; Explorar com e sem busca; TikTok e TikTok Lite |
-| 3 | **Tempo e decisão**: modos, faixas, limite, pausa, TMA, ajuste suspeito, saúde da detecção | Regras com mais casos de borda; 100% puras | RN-20 a RN-31, RN-13 e RN-16 (tabela da seção 8) | Configuração fixa no build debug; mudar hora e fuso manualmente; reiniciar no meio da pausa |
-| 4 | **Persistência e telas**: permissões, divulgação, passo 1, passo 2, Início, tema, idioma | Depende das regras prontas | Ida e volta da serialização; estado das telas (contador, chaves desabilitadas); RN-60, RN-61 | Fluxo de primeiro uso completo em pt e en, claro e escuro; recusar a divulgação |
-| 5 | **Senha, administrador e histórico** | Depende das telas | RN-40 a RN-46 (formato, tentativas, esperas em TMA, esqueci idempotente, o que exige senha, limite do histórico) | Criar senha, errar 6 vezes, reiniciar durante a espera; "Esqueci" e conferir a contagem; tentar desinstalar com admin ativo; desativar o admin e desinstalar; tentar "Limpar dados" |
-| 6 | **DNS Privado guiado e verificado, e navegadores com o filtro desligado** | Simples e sem serviço novo; RN-58 depende da senha | RN-52 (todos os estados); RN-58; RN-59; catálogo | Configurar CleanBrowsing; verificar; abrir site adulto e site de teste de malware do provedor; desligar sem trocar de rede e ver o aviso; com senha, abrir cada navegador instalado e uma aba personalizada, depois religar; testar Chrome com "DNS seguro" personalizado (contorno conhecido) |
-| 7 | **VPN local de DNS** | Maior parte de código de rede; depois do resto estar estável | Parser e respostas DNS; cache; lista pessoal; nunca recorre a DNS sem filtro; RN-58 com a VPN revogada | Android 9 e recente; medir tempo de carga de 10 sites com e sem VPN; ligar outra VPN; app de banco; reiniciar o aparelho |
+| 0 | **Leituras e sonda** (sem código) | Texto do anúncio de política 18100766; situação do Android 17/Proteção Avançada; `uiautomator dump` do visualizador do Instagram antes e depois de passar de vídeo | — | — |
+| 1 | **App inteiro** (TikTok, YouTube, Instagram) | `android-minSdk` 28, serviço de Acessibilidade mínimo, ida à tela inicial (RN-07), mensagem (RN-15) | RN-01, RN-07, RN-15 | Abrir TikTok e TikTok Lite; encerramento do processo no Android 9 a 13 |
+| 2 | **Shorts do YouTube** | `NoTela`, classificador `YT_SHORTS_PLAYER`/`YT_SEGURA`, ação RN-06, exportação de árvore no build debug | Fixtures reais (aba, feed, link, início, vídeo comum); RN-05, RN-06, RN-12, RN-14 | Shorts pela aba, feed, busca e link do WhatsApp; vídeo longo continua tocando |
+| 3 | **Aba Reels** | Classificador do Instagram, saída da aba (RN-08) | Fixtures da aba Reels e de telas seguras | Entrar na aba Reels; usar Direct, perfis e stories |
+| 4 | **Um vídeo por vez** | Máquina de estados do visualizador (RN-09) | Primeiro item liberado; troca de item volta; abrir outro libera de novo | Abrir Reel pelo Direct, Explorar, perfil e feed; tentar passar |
+| 5 | **Explorar e "Para você"** | RN-10 (dois modos) e RN-11 | Grade em cada modo; busca liberada; voltar da busca sai; "Seguindo" | Buscar um amigo no modo "Só busca"; "Bloquear tudo"; feed inicial |
+| 6 | **Tempo e decisão** | Modos, faixas, limite, pausa, TMA, ajuste suspeito, detecção quebrada | RN-20 a RN-31, RN-13, RN-16 | Configuração fixa no build debug; mudar hora e fuso; reiniciar no meio da pausa |
+| 7 | **Persistência e telas** | Permissões, divulgação, passo 1, passo 2, Início, tema, idioma | RN-02 a RN-04, RN-32, RN-33, RN-60 a RN-63 | Primeiro uso completo em pt e en, claro e escuro; recusar a divulgação |
+| 8 | **Senha, administrador e histórico** | Senha, administrador do dispositivo, histórico | RN-40 a RN-46 | Errar 6 vezes e reiniciar; "Esqueci"; desinstalar com admin ativo; "Limpar dados" |
+| 9 | **DNS Privado e navegadores** | DNS Privado guiado e verificado, navegadores com o filtro desligado | RN-50 a RN-54, RN-58, RN-59 | CleanBrowsing; site adulto e de teste de malware; desligar o DNS; Chrome com "DNS seguro" |
+| 10 | **VPN local de DNS** | VPN só de DNS com DoT | RN-55 a RN-57 | Android 9 e recente; tempo de carga de 10 sites; outra VPN; app de banco; reiniciar |
 
 ---
 
@@ -421,52 +428,52 @@ Fixtures de árvore ficam em `shared/src/androidHostTest/resources/fixtures/<app
 
 | RN | Casos automatizados (host) | Manual |
 |---|---|---|
-| RN-01 | catálogo contém os 5 pacotes; TikTok e Lite mapeiam para o mesmo cartão (4) | — |
-| RN-02 | app instalado vem com os padrões (Shorts, Reels "Visíveis", TikTok inteiro); TikTok não instalado vem marcado; YouTube e Instagram não instalados vêm desligados e podem ser ligados (4) | Aparelho sem TikTok; instalar depois e abrir |
-| RN-03 | 0 itens desabilita botão; "app inteiro" conta 1; seletor de DM não conta (2/4) | Conferir rodapé |
-| RN-04 | ligar/desligar app inteiro preserva escolhas anteriores (2/4) | — |
-| RN-05 | fixtures de Short por aba, feed, busca, link → VOLTAR; vídeo comum → NENHUMA; fora de vigência → NENHUMA (1/3) | Etapa 1 |
-| RN-06 | 3ª classificação em 1,5 s → INICIO; ações a < 400 ms descartadas (1) | Short por link externo |
-| RN-07 | app inteiro em primeiro plano → INICIO; encerra processo com API 28 e 33, não com 34; RN-06 e RN-58 não encerram (2) | TikTok no Android 9 a 13 (conferir que o processo caiu) e no 14+ |
-| RN-08 | aba Reels e visualizador sem origem → VOLTAR (2) | Etapa 2 |
-| RN-09 | Visíveis: conversa→visualizador libera item 1; troca de item → VOLTAR; origem com 3,1 s → VOLTAR; outra tela entre elas → VOLTAR; Bloqueados → VOLTAR (2) | Etapa 2 |
-| RN-10 | grade → VOLTAR; busca com texto → NENHUMA (2) | Etapa 2 |
-| RN-11 | "Para você" com nó "Seguindo" → CLICAR; sem o nó → VOLTAR (2) | Etapa 2 |
-| RN-12 | árvore de 2.000 nós < 20 ms; filtro de pacotes segue a config e inclui navegadores só com a RN-58 ativa (1/6) | Bateria em 1 dia de uso |
-| RN-13 | 3 min em 2 sessões sem tela conhecida após troca de versão → marca; tela reconhecida desmarca; uma notificação por versão (3) | Simular com fixture alterada no build debug |
-| RN-14 | release: exportação desabilitada (verificação de flag) (1) | Logcat limpo em release |
-| RN-15 | cada `Alvo` gera o texto certo, em pt e en (1/2/6) | Mensagem pequena embaixo, sem bloquear toques |
-| RN-16 | app marcado como quebrado: desbloqueia sem senha só as chaves dele; app não marcado não tem a oferta, inclusive com bloqueio errado repetido (3/5) | Simular com fixture alterada no build debug |
-| RN-20/28 | tabela verdade de `decidir` com modo × pausa × proteção (3) | — |
-| RN-21 | 22:00–02:00 sex: sex 23:00 sim, sáb 01:59 sim, sáb 02:00 não, sex 21:59 não, sáb 23:00 não (se sáb não marcado); início==fim rejeitado; fronteira exata do início vale (3) | Faixa que cruza a meia-noite |
-| RN-22 | offset −180 e +60 para o mesmo epoch dão resultados diferentes e corretos (3) | — |
-| RN-23/24 | 5 e 240 aceitos; 4 e 245 rejeitados; consumo = limite → bloqueia; limite − 1 ms → libera; dia não marcado → libera; nenhum dia rejeitado; aviso de 1 min sai uma vez, em pt e en (3) | Limite de 5 min |
-| RN-25 | amostras de 5 s somam; intervalo de 31 s não conta; tela desligada não conta (3) | Assistir até o limite |
-| RN-26 | sessão 23:58–00:03 → 2 min no dia 1, 3 min no dia 2; limite esgotado às 23:50 libera às 00:00 (3) | Virada com o app aberto |
-| RN-27 | pausa de 15 min sobrevive a reboot com TMA; Retomar encerra; 4ª pausa do dia negada; não consome o limite; exige senha quando definida (3/5) | Reiniciar durante a pausa |
-| RN-29 | TMA soma dentro do mesmo boot; boot novo soma só o elapsed; elapsed menor sem boot novo não subtrai (3) | — |
-| RN-30 | hora manual +3 h marca suspeito e não zera o limite; com hora automática não marca; após 24 h de TMA desmarca; com senha, HORÁRIOS vira SEMPRE (3) | Adiantar a hora para fugir do horário |
-| RN-31 | data local volta um dia → consumo não zera (3) | Mudar fuso para oeste |
-| RN-32 | estado "Desligado" quando o serviço não está ligado (4) | Desligar a Acessibilidade |
-| RN-33 | estado restaurado das preferências é igual ao salvo (4) | Reiniciar; atualizar o APK por cima |
-| RN-40 | 9 caracteres rejeitado e 10 aceito; falta de maiúscula, número ou especial rejeitada (cada uma); confirmação diferente rejeitada; hash ≠ senha; mesma senha com sal diferente gera hash diferente (5) | Tempo de criação no aparelho mais fraco |
-| RN-41 | ligar chave, ligar proteção, religar VPN e Retomar sem senha; desligar chave, trocar modo, mudar DM, dias e DNS exigem (5) | Etapa 5 |
-| RN-42 | 5 min de TMA expira; sair do app expira (5) | — |
-| RN-43 | erros 1–4 sem espera; 5º → 1 min; 6º → 2 min; teto 60 min; acerto zera; reboot preserva (5) | Errar 6 vezes e reiniciar |
-| RN-44 | 48 h de TMA remove a senha e mantém a config; reiniciar o pedido não reinicia a contagem; senha correta cancela (5) | Conferir contagem |
+| RN-01 | catálogo contém os 5 pacotes; TikTok e Lite mapeiam para o mesmo cartão (1) | — |
+| RN-02 | app instalado vem com os padrões (Shorts, Reels, TikTok inteiro); TikTok não instalado vem marcado; YouTube e Instagram não instalados vêm desligados e podem ser ligados (7) | Aparelho sem TikTok; instalar depois e abrir |
+| RN-03 | 0 itens desabilita botão; "app inteiro" conta 1; modo do Explorar não conta (7) | Conferir rodapé |
+| RN-04 | ligar/desligar app inteiro preserva escolhas anteriores (7) | — |
+| RN-05 | fixtures de Short por aba, feed, busca, link → VOLTAR; vídeo comum → NENHUMA; fora de vigência → NENHUMA (2/6) | Etapa 2 |
+| RN-06 | 3ª classificação em 1,5 s → INICIO; ações a < 400 ms descartadas (2) | Short por link externo |
+| RN-07 | app inteiro em primeiro plano → INICIO; encerra processo com API 28 e 33, não com 34; RN-06 e RN-58 não encerram (1/2/9) | TikTok no Android 9 a 13 (conferir que o processo caiu) e no 14+ |
+| RN-08 | aba Reels → VOLTAR; Reels desligado → NENHUMA (3) | Etapa 3 |
+| RN-09 | visualizador vindo de fora da aba libera o item 1; troca de item → VOLTAR; abrir outro libera de novo; Reels desligado → NENHUMA (4) | Etapa 4 |
+| RN-10 | Só busca: grade → CLICAR no campo de busca; sem o campo ou volta da busca → VOLTAR; busca com texto → NENHUMA; Bloquear tudo → VOLTAR; chave desligada → NENHUMA (5) | Etapa 5 |
+| RN-11 | "Para você" com nó "Seguindo" → CLICAR; sem o nó → VOLTAR (5) | Etapa 5 |
+| RN-12 | árvore de 2.000 nós < 20 ms; filtro de pacotes segue a config e inclui navegadores só com a RN-58 ativa (1/2/9) | Bateria em 1 dia de uso |
+| RN-13 | 3 min em 2 sessões sem tela conhecida após troca de versão → marca; tela reconhecida desmarca; uma notificação por versão (6) | Simular com fixture alterada no build debug |
+| RN-14 | release: exportação desabilitada (verificação de flag) (2) | Logcat limpo em release |
+| RN-15 | cada `Alvo` gera o texto certo, em pt e en (1/2/9) | Mensagem pequena embaixo, sem bloquear toques |
+| RN-16 | app marcado como quebrado: desbloqueia sem senha só as chaves dele; app não marcado não tem a oferta, inclusive com bloqueio errado repetido (6/8) | Simular com fixture alterada no build debug |
+| RN-20/28 | tabela verdade de `decidir` com modo × pausa × proteção (6) | — |
+| RN-21 | 22:00–02:00 sex: sex 23:00 sim, sáb 01:59 sim, sáb 02:00 não, sex 21:59 não, sáb 23:00 não (se sáb não marcado); início==fim rejeitado; fronteira exata do início vale (6) | Faixa que cruza a meia-noite |
+| RN-22 | offset −180 e +60 para o mesmo epoch dão resultados diferentes e corretos (6) | — |
+| RN-23/24 | 5 e 240 aceitos; 4 e 245 rejeitados; consumo = limite → bloqueia; limite − 1 ms → libera; dia não marcado → libera; nenhum dia rejeitado; aviso de 1 min sai uma vez, em pt e en (6) | Limite de 5 min |
+| RN-25 | amostras de 5 s somam; intervalo de 31 s não conta; tela desligada não conta (6) | Assistir até o limite |
+| RN-26 | sessão 23:58–00:03 → 2 min no dia 1, 3 min no dia 2; limite esgotado às 23:50 libera às 00:00 (6) | Virada com o app aberto |
+| RN-27 | pausa de 15 min sobrevive a reboot com TMA; Retomar encerra; 4ª pausa do dia negada; não consome o limite; exige senha quando definida (6/8) | Reiniciar durante a pausa |
+| RN-29 | TMA soma dentro do mesmo boot; boot novo soma só o elapsed; elapsed menor sem boot novo não subtrai (6) | — |
+| RN-30 | hora manual +3 h marca suspeito e não zera o limite; com hora automática não marca; após 24 h de TMA desmarca; com senha, HORÁRIOS vira SEMPRE (6) | Adiantar a hora para fugir do horário |
+| RN-31 | data local volta um dia → consumo não zera (6) | Mudar fuso para oeste |
+| RN-32 | estado "Desligado" quando o serviço não está ligado (7) | Desligar a Acessibilidade |
+| RN-33 | estado restaurado das preferências é igual ao salvo (7) | Reiniciar; atualizar o APK por cima |
+| RN-40 | 9 caracteres rejeitado e 10 aceito; falta de maiúscula, número ou especial rejeitada (cada uma); confirmação diferente rejeitada; hash ≠ senha; mesma senha com sal diferente gera hash diferente (8) | Tempo de criação no aparelho mais fraco |
+| RN-41 | ligar chave, Explorar para "Bloquear tudo", ligar proteção, religar VPN e Retomar sem senha; desligar chave, Explorar para "Só busca", trocar modo, dias e DNS exigem (8) | Etapa 8 |
+| RN-42 | 5 min de TMA expira; sair do app expira (8) | — |
+| RN-43 | erros 1–4 sem espera; 5º → 1 min; 6º → 2 min; teto 60 min; acerto zera; reboot preserva (8) | Errar 6 vezes e reiniciar |
+| RN-44 | 48 h de TMA remove a senha e mantém a config; reiniciar o pedido não reinicia a contagem; senha correta cancela (8) | Conferir contagem |
 | RN-45 | — | Tentar desinstalar com admin ativo; desativar e desinstalar |
-| RN-46 | máximo de 100 eventos, mais antigo sai; histórico só abre com senha (5) | — |
-| RN-50 | um método por vez; trocar exige senha quando definida (6) | — |
-| RN-51 | todo provedor tem hostname e IPs válidos (6) | — |
-| RN-52 | cada estado a partir das entradas; comparação sem caixa (6) | Etapa 6 |
-| RN-53 | VERIFICADO → DESLIGADO notifica; duas mudanças em 1 h notificam uma vez (6) | Desligar o DNS Privado |
-| RN-55 | consulta da lista pessoal → NXDOMAIN; timeout → SERVFAIL; resposta do cache dentro do TTL; nunca há caminho para DNS em texto aberto (7) | Etapa 7 |
-| RN-56 | onRevoke gera aviso (7) | Ligar outra VPN |
-| RN-54/57 | horários, limite e pausa não mudam o estado dos sites (3/6/7) | Pausar e abrir um site bloqueado |
-| RN-58 | com senha e filtro que já funcionou, desligado → navegador vai a INICIO; sem senha, método NENHUM, nunca funcionou ou SEM_REDE inicial → NENHUMA; outro app → NENHUMA; religado, VPN desligada pelo app com senha, senha removida → NENHUMA; fora do horário e durante a pausa continua valendo (6/7) | Desligar o DNS Privado e a VPN, abrir navegador, religar |
-| RN-59 | `decidir` usa só o conjunto recebido; o próprio app nunca está nele (6) | Conferir os navegadores instalados e que app que não é navegador fica liberado |
-| RN-60 | `pt-PT`, `pt-BR` → pt-BR; `es`, `en` → en (4) | Trocar idioma do aparelho |
-| RN-61/62/63 | tema padrão Sistema e escolha persistida; ordem dos problemas no status; recusa mantém Sites disponível (4) | Etapa 4 |
+| RN-46 | máximo de 100 eventos, mais antigo sai; histórico só abre com senha (8) | — |
+| RN-50 | um método por vez; trocar exige senha quando definida (9) | — |
+| RN-51 | todo provedor tem hostname e IPs válidos (9) | — |
+| RN-52 | cada estado a partir das entradas; comparação sem caixa (9) | Etapa 9 |
+| RN-53 | VERIFICADO → DESLIGADO notifica; duas mudanças em 1 h notificam uma vez (9) | Desligar o DNS Privado |
+| RN-55 | consulta da lista pessoal → NXDOMAIN; timeout → SERVFAIL; resposta do cache dentro do TTL; nunca há caminho para DNS em texto aberto (10) | Etapa 10 |
+| RN-56 | onRevoke gera aviso (10) | Ligar outra VPN |
+| RN-54/57 | horários, limite e pausa não mudam o estado dos sites (6/9/10) | Pausar e abrir um site bloqueado |
+| RN-58 | com senha e filtro que já funcionou, desligado → navegador vai a INICIO; sem senha, método NENHUM, nunca funcionou ou SEM_REDE inicial → NENHUMA; outro app → NENHUMA; religado, VPN desligada pelo app com senha, senha removida → NENHUMA; fora do horário e durante a pausa continua valendo (9/10) | Desligar o DNS Privado e a VPN, abrir navegador, religar |
+| RN-59 | `decidir` usa só o conjunto recebido; o próprio app nunca está nele (9) | Conferir os navegadores instalados e que app que não é navegador fica liberado |
+| RN-60 | `pt-PT`, `pt-BR` → pt-BR; `es`, `en` → en (7) | Trocar idioma do aparelho |
+| RN-61/62/63 | tema padrão Sistema e escolha persistida; ordem dos problemas no status; recusa mantém Sites disponível (7) | Etapa 7 |
 
 ---
 
@@ -486,9 +493,9 @@ Fixtures de árvore ficam em `shared/src/androidHostTest/resources/fixtures/<app
 
 ### 9.3 Riscos e provas pendentes
 - Etapa 0: ler o anúncio de política 18100766 e confirmar a situação do Android 17 com Proteção Avançada.
-- Viabilidade de RN-09 (Reel recebido), RN-10 (Explorar) e RN-11 (Para você): decidir após a Etapa 2.
+- Viabilidade de RN-09 (um vídeo por vez), RN-10 (Explorar) e RN-11 (Para você): sonda da RN-09 na Etapa 0; decisão final nas Etapas 4 e 5.
 - RN-58/RN-59: navegadores dentro de apps escapam; abas personalizadas usadas em logins são bloqueadas; se o servidor DNS cair e a pessoa desligar o filtro, os navegadores ficam bloqueados até religar ou até a espera de 48 h; outra VPN (ex.: do trabalho) no lugar da nossa bloqueia os navegadores; conferir que a tela de login de Wi-Fi do sistema não é tratada como navegador **[NV]**.
-- RN-07 no Android 9 a 13: `killBackgroundProcesses` só vale depois que o app saiu do primeiro plano, e o app pode religar o próprio processo **[NV — provar na Etapa 2]**.
+- RN-07 no Android 9 a 13: `killBackgroundProcesses` só vale depois que o app saiu do primeiro plano, e o app pode religar o próprio processo **[NV — provar na Etapa 1]**.
 - "App inteiro" do YouTube: ao ir para a tela inicial, o vídeo pode continuar em miniatura (picture-in-picture) **[NV]**.
 
 ---
