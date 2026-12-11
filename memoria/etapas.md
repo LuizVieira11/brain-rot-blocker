@@ -4,13 +4,13 @@ Ordem aprovada em 2026-12-10: do mais simples ao mais difícil. Entrega, testes 
 
 Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `CLAUDE.md`, teste manual no aparelho e aprovação do usuário antes da próxima.
 
-## Etapa 0 — Leituras e sonda (sem código) — pendente
+## Etapa 0 — Leituras e sonda (sem código) — feita em 2026-12-10, aguarda decisão de seguir (ver `politicas.md` e `sonda-instagram.md`)
 - Ler answer/18100766 (`isAccessibilityTool`) e confirmar Android 17 com Proteção Avançada. Pode invalidar o produto.
 - Sonda da RN-09, no aparelho: `uiautomator dump` do visualizador do Instagram antes e depois de passar de vídeo; ver se algo muda na árvore ou se há evento de rolagem.
 - Precisa: aparelho do usuário com depuração USB e Instagram logado. Os dumps têm conteúdo pessoal: não versionar sem limpar.
 - Pronta quando: resultado das duas leituras e da sonda registrado e usuário decidiu seguir.
 
-## Etapa 1 — App inteiro (TikTok, YouTube, Instagram) — pendente
+## Etapa 1 — App inteiro (TikTok, YouTube, Instagram) — feita em 2026-12-10, testada no aparelho (Android 17); falta provar o encerramento do processo no 9 a 13 (emulador)
 - `android-minSdk` 28 em `gradle/libs.versions.toml`.
 - `shared`: catálogo (RN-01), `Recurso`/`Alvo`/`Acao`, `decidir` mínimo (sempre ligado, configuração fixa), texto da mensagem.
 - `androidApp`: serviço de Acessibilidade, `<queries>`, mensagem sobreposta (RN-15), `killBackgroundProcesses` só no 9 a 13 (RN-07).

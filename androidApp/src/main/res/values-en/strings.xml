@@ -1,0 +1,3 @@
+<resources>
+    <string name="servico_descricao">Recognizes Shorts, Reels, Explore, \"For you\" and the apps you selected. Reads which app is open and, in YouTube and Instagram, the elements and text on the screen, including Instagram chats. In browsers, it only uses the fact that one is open, when a password is set and site blocking was turned off. When it recognizes something blocked, it goes back one screen or to the home screen and shows a short message. On Android 13 or earlier, it also closes in the background the app you blocked entirely. In Explore and the \"For you\" feed, it may tap the search field or \"Following\". Screen content is used on the spot, on the device: it is not stored and nothing leaves the device.</string>
+</resources>

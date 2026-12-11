@@ -34,3 +34,4 @@
 - 2026-12-10: Explorar tem dois modos, "Só busca" (padrão; o app toca no campo de busca) e "Bloquear tudo". **Por quê:** a pessoa não pode perder, sem escolher, a busca de amigos e interesses.
 - 2026-12-10: etapas ordenadas do mais simples ao mais difícil (spec 7, `etapas.md`). **Por quê:** pedido do usuário.
 - 2026-12-09: especificação e design APROVADOS e congelados, incluindo A-03, A-10, D-09, D-11 e o desbloqueio só quando nada é reconhecido. **Por quê:** aprovação do usuário. Desenvolvimento começa na próxima sessão.
+- 2026-12-10: na Etapa 1, fluxo autônomo planner → executioner(s) → reviewer até concluir, sem aprovar o plano antes; spec e design seguem congelados e commit só quando pedido. **Por quê:** pedido do usuário.

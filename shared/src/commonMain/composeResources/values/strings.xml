@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mensagem_bloqueio">BrainRotBlocker bloqueou %1$s</string>
+    <string name="alvo_yt_shorts">YT Shorts</string>
+    <string name="alvo_yt_app">YouTube</string>
+    <string name="alvo_ig_reels">IG Reels</string>
+    <string name="alvo_ig_explorar">IG Explorar</string>
+    <string name="alvo_ig_para_voce">IG Para você</string>
+    <string name="alvo_ig_app">Instagram</string>
+    <string name="alvo_tiktok_app">TikTok</string>
+    <string name="alvo_navegador">o navegador</string>
+</resources>

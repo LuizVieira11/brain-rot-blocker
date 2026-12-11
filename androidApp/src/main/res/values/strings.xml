@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">BrainRotBlocker</string>
+    <string name="servico_descricao">Reconhece Shorts, Reels, Explorar, \"Para você\" e os apps que você marcou. Lê qual app está aberto e, no YouTube e no Instagram, os elementos e textos da tela, inclusive as conversas do Instagram. Nos navegadores, usa só a informação de que um deles está aberto, quando há senha e o bloqueio de sites foi desligado. Ao reconhecer algo bloqueado, volta uma tela ou vai para a tela inicial e mostra uma mensagem curta. No Android 13 ou anterior, também encerra em segundo plano o app que você bloqueou inteiro. No Explorar e no feed \"Para você\", pode tocar no campo de busca ou em \"Seguindo\". O conteúdo das telas é usado na hora, no próprio aparelho: não é guardado e nada sai do aparelho.</string>
 </resources>
