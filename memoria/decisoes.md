@@ -38,3 +38,7 @@
 - 2026-12-11: o fluxo autônomo vale para todas as etapas restantes (planner → executioner → reviewer, sem aprovar plano nem parar entre etapas); spec, design, bibliotecas novas e commit continuam exigindo o usuário. **Por quê:** pedido do usuário.
 - 2026-12-11: capturas no emulador que estiver rodando (instalar, navegar, puxar árvores) podem ser feitas sem pedir. **Por quê:** o usuário quer a coleta de dados autônoma.
 - 2026-12-11: aprovada a troca do teste `configuracao fixa da Etapa 1...` pela versão da Etapa 2 (TikTok inteiro e Shorts). **Por quê:** a etapa liga o Shorts na configuração fixa.
+- 2026-12-12: nos comandos para o emulador, usar formas que o cc-safety-net não bloqueie (simples, um por vez, sem disfarçar nada destrutivo). **Por quê:** o usuário acompanha de longe e os bloqueios travam o trabalho.
+- 2026-12-12: aprovada a troca do teste `configuracao fixa da Etapa 2...` pela versão da Etapa 3 (TikTok inteiro, Shorts e aba Reels). **Por quê:** a etapa liga o Reels na configuração fixa.
+- 2026-12-12: o Instagram do emulador é a conta pessoal; nas capturas, nada que avise outras pessoas (sem story de terceiros, sem conversa não lida, sem curtir, seguir ou digitar). **Por quê:** escolha do usuário.
+- 2026-12-12: trocar `hasMessages` por um booleano `agendada` no serviço foi descartado pelo agente, sob o pedido de corrigir as pendências do melhor jeito; o usuário pode reverter. **Por quê:** ganho desprezível.

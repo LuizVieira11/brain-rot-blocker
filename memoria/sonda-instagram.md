@@ -22,3 +22,15 @@ Sinal: `TYPE_VIEW_SCROLLED` de `androidx.viewpager.widget.ViewPager`.
 
 - Um "voltar" a partir da busca (e outro, se o teclado estiver aberto) retorna à grade.
 - **RN-11 não bate com o app:** não há aba "Para você"/"Seguindo". Tocar no logo abre um menu com "Following" e "Favorites" (`context_menu_item_label`). A RN-11 atual daria "voltar" no feed inicial. Resolver antes da Etapa 5 (muda a spec).
+
+## Build 458.0.0.58.163, emulador API 37 (2026-12-12, Etapa 3)
+Fixtures em `shared/src/androidHostTest/resources/fixtures/instagram/458.0.0.58.163/`.
+
+- Barra de abas (`tab_bar`): `feed_tab`, `clips_tab`, `direct_tab`, `search_tab`, `profile_tab`. A aba atual tem `selected="true"` no próprio nó.
+- Aba Reels: nenhum ID exclusivo (o visualizador tem os mesmos `clips_*`). Sinal usado: `clips_tab` selecionado (RN-08).
+- Visualizador (feed ou Explorar), campo de busca e destaque próprio: sem barra de abas. Destaque: `reel_viewer_root` (`reel_*` aqui é stories).
+- Um toque simples no Reel do feed pode abrir o visualizador; no fim do Reel aparecem "Watch more reels" e "Watch again".
+- Tempo do toque na aba Reels até `acao=Voltar`, 10 amostras: `notificationTimeout=250` mediana 510 ms (437 sem as 3 primeiras); `0` mediana 402 ms (404). Não adotado.
+
+## Build .58 (2026-12-12)
+- Tocar no logo do feed troca o título para "Home" e abre um menu que não terminou de desenhar na captura; "Following"/"Favorites" só foram vistos no .48. Reconfirmar antes da Etapa 5.

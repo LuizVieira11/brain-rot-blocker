@@ -18,21 +18,62 @@ internal val ASSINATURAS_PLAYER_SHORTS: Set<String> = setOf("${ID}reel_watch_fra
 internal val ASSINATURAS_YT_SEGURA: Set<String> =
     setOf("${ID}results", "${ID}watch_panel", "${ID}search_edit_text")
 
+/*
+ * Instagram 458.0.0.58.163, tirado das fixtures.
+ * Nenhum ID é exclusivo da aba Reels: o visualizador aberto pelo feed ou pelo Explorar tem os mesmos clips_*.
+ * O sinal é o próprio nó clips_tab (barra de abas) selecionado. O visualizador, a busca e os stories não têm
+ * a barra, então ficam desconhecidos e liberados.
+ */
+private const val IG_CLIPS_TAB = "com.instagram.android:id/clips_tab"
+
 /** IDs que o classificador usa; o serviço procura só estes (RN-12). */
-val IDS_CLASSIFICADOR: Set<String> = ASSINATURAS_PLAYER_SHORTS + ASSINATURAS_YT_SEGURA
+val IDS_CLASSIFICADOR: Set<String> = ASSINATURAS_PLAYER_SHORTS + ASSINATURAS_YT_SEGURA + IG_CLIPS_TAB
+
+/** Só os IDs do app em primeiro plano (RN-12). */
+fun idsClassificador(pacote: String): Set<String> =
+    IDS_CLASSIFICADOR.filterTo(mutableSetOf()) { it.startsWith("$pacote:id/") }
 
 /** Árvore só com os nós dos IDs conhecidos achados na tela. */
-fun arvorePodada(pacote: String, idsAchados: Set<String>): NoTela =
+fun arvorePodada(pacote: String, idsAchados: Set<String>, idsSelecionados: Set<String> = emptySet()): NoTela =
     NoTela(
         pacote, "", null, null, null, false, false,
-        idsAchados.map { NoTela(pacote, "", it, null, null, false, false, emptyList()) },
+        idsAchados.map { NoTela(pacote, "", it, null, null, it in idsSelecionados, false, emptyList()) },
     )
 
-fun classificar(raiz: NoTela): Tela = when {
-    raiz.pacote !in AppAlvo.YOUTUBE.pacotes -> Tela.DESCONHECIDA
-    raiz.tem(ASSINATURAS_PLAYER_SHORTS) -> Tela.YT_SHORTS_PLAYER
-    raiz.tem(ASSINATURAS_YT_SEGURA) -> Tela.YT_SEGURA
+/**
+ * RN-12: consulta os IDs do app e para assim que a tela já é bloqueada. [consultar] devolve null se o ID não
+ * está visível, senão se está selecionado. A parada só vale porque as regras de bloqueio do [classificar]
+ * vêm antes das de tela segura e não exigem ausência de outro ID.
+ */
+fun classificarPorIds(pacote: String, consultar: (String) -> Boolean?): Tela {
+    val achados = mutableSetOf<String>()
+    val selecionados = mutableSetOf<String>()
+    var tela = Tela.DESCONHECIDA
+    for (id in idsClassificador(pacote)) {
+        val selecionado = consultar(id) ?: continue
+        achados += id
+        if (selecionado) selecionados += id
+        tela = classificar(arvorePodada(pacote, achados, selecionados))
+        if (tela == Tela.YT_SHORTS_PLAYER || tela == Tela.IG_REELS_ABA) break
+    }
+    return tela
+}
+
+fun classificar(raiz: NoTela): Tela = when (appDoPacote(raiz.pacote)) {
+    AppAlvo.YOUTUBE -> when {
+        raiz.tem(ASSINATURAS_PLAYER_SHORTS) -> Tela.YT_SHORTS_PLAYER
+        raiz.tem(ASSINATURAS_YT_SEGURA) -> Tela.YT_SEGURA
+        else -> Tela.DESCONHECIDA
+    }
+    AppAlvo.INSTAGRAM -> when {
+        raiz.temSelecionado(IG_CLIPS_TAB) -> Tela.IG_REELS_ABA
+        raiz.tem(setOf(IG_CLIPS_TAB)) -> Tela.IG_SEGURA
+        else -> Tela.DESCONHECIDA
+    }
     else -> Tela.DESCONHECIDA
 }
 
 private fun NoTela.tem(ids: Set<String>): Boolean = viewId in ids || filhos.any { it.tem(ids) }
+
+private fun NoTela.temSelecionado(id: String): Boolean =
+    (viewId == id && selecionado) || filhos.any { it.temSelecionado(id) }

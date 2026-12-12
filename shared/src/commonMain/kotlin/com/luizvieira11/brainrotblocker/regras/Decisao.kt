@@ -5,7 +5,7 @@ import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
 
 // shortcut: configuração fixa; as telas da Etapa 7 substituem.
-val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS)
+val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS, Recurso.IG_REELS)
 
 const val INTERVALO_MINIMO_ACAO_MS = 400L
 
@@ -34,6 +34,7 @@ fun decidir(recursos: Set<Recurso>, pacote: String, tela: Tela = Tela.DESCONHECI
     return when {
         app.appInteiro in recursos -> Acao.Inicio(app.appInteiro)
         tela == Tela.YT_SHORTS_PLAYER && Recurso.YT_SHORTS in recursos -> Acao.Voltar(Recurso.YT_SHORTS)
+        tela == Tela.IG_REELS_ABA && Recurso.IG_REELS in recursos -> Acao.Voltar(Recurso.IG_REELS)
         else -> Acao.Nenhuma
     }
 }

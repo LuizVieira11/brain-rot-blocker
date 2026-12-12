@@ -16,3 +16,7 @@ Formato: sintoma, causa, como evitar. Inclui erros de lógica encontrados no có
 - 2026-12-12: releitura depois do voltar atrasava cerca de 1,2 s. Causa: evento durante uma leitura agendava outra (`ultimaLeituraMs` marcado no começo) e ela ocupava a única thread. Evitar: não agendar durante leitura; marcar o fim.
 - 2026-12-12: YouTube a frio responde à consulta de Acessibilidade em 1,6 a 2,2 s (a thread principal dele atende); o serviço não encurta isso.
 - 2026-12-11: conta do YouTube com limite diário de Shorts esconde a prateleira e o player; conferir antes de capturar ou testar.
+- 2026-12-12: log do serviço vazio logo depois de tocar numa tela recém-aberta. Causa: a primeira leitura do Instagram a frio levou cerca de 3 s. Esperar (`adb shell sleep`) antes de concluir que não agiu; `logcat -c` antes e ler sem `-t`.
+- 2026-12-12: toque na posição da barra de abas abriu os comentários. Causa: no visualizador de Reel não há barra e ali fica `comment_composer_text_view` (y 2764 a 2908). Conferir a tela por screenshot antes de tocar.
+- 2026-12-12: `am force-stop` no Instagram reabre os avisos de "novo aparelho" (notificações e localização) antes do feed. Fechar com voltar.
+- 2026-12-12: `sdkmanager` saiu com código 0 sem instalar nada. Causa: foi substituído pela Android CLI, com outra sintaxe. Usar `cmdline-tools/latest/bin/android.exe --no-metrics sdk install system-images/android-33/google_apis_playstore/x86_64` e conferir a pasta.

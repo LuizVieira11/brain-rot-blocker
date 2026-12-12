@@ -17,10 +17,8 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
-import com.luizvieira11.brainrotblocker.deteccao.IDS_CLASSIFICADOR
 import com.luizvieira11.brainrotblocker.deteccao.Tela
-import com.luizvieira11.brainrotblocker.deteccao.arvorePodada
-import com.luizvieira11.brainrotblocker.deteccao.classificar
+import com.luizvieira11.brainrotblocker.deteccao.classificarPorIds
 import com.luizvieira11.brainrotblocker.deteccao.exportaArvore
 import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
 import com.luizvieira11.brainrotblocker.regras.Acao
@@ -132,11 +130,11 @@ class BloqueioAccessibilityService : AccessibilityService() {
         val pacote = raiz.packageName?.toString().orEmpty()
         // RN-12: uma busca por ID (feita no processo do app) em vez de ler a árvore inteira.
         val idsInicioMs = SystemClock.elapsedRealtime()
-        val achados = IDS_CLASSIFICADOR.filterTo(mutableSetOf()) { id ->
-            raiz.findAccessibilityNodeInfosByViewId(id).any { it.isVisibleToUser }
+        val tela = classificarPorIds(pacote) { id ->
+            val visiveis = raiz.findAccessibilityNodeInfosByViewId(id).filter { it.isVisibleToUser }
+            if (visiveis.isEmpty()) null else visiveis.any { it.isSelected }
         }
         val idsMs = SystemClock.elapsedRealtime() - idsInicioMs
-        val tela = classificar(arvorePodada(pacote, achados))
         // Só tempos e tipo de ação: nada de pacote, ID ou texto (RN-14).
         if (BuildConfig.DEBUG) Log.d(ETIQUETA, "fila=${inicioMs - agendadaParaMs}ms raiz=${raizMs}ms ids=${idsMs}ms")
         handler.post { if (leituraVale(inicioMs, estadoSaida.ultimaAcaoMs)) sair(pacote, tela) }

@@ -72,6 +72,18 @@ class ClassificadorYoutubeTest {
     }
 
     @Test
+    fun `RN-12 consulta por ID classifica igual a arvore inteira`() {
+        listOf(
+            "shorts-aba", "shorts-feed", "shorts-busca", "shorts-link",
+            "inicio", "busca", "video", "busca-sugestoes",
+        ).forEach {
+            val raiz = lerFixture(it)
+            val presentes = ids(raiz)
+            assertEquals(classificar(raiz), classificarPorIds(raiz.pacote) { id -> false.takeIf { id in presentes } }, it)
+        }
+    }
+
+    @Test
     fun `RN-14 fixtures nao tem texto nem descricao`() {
         val arquivos = File("src/androidHostTest/resources/fixtures/youtube/21.18.164")
             .listFiles { f -> f.extension == "xml" }

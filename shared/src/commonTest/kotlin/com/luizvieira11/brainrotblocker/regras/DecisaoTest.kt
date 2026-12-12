@@ -63,14 +63,15 @@ class DecisaoTest {
     }
 
     @Test
-    fun `configuracao fixa da Etapa 2 bloqueia TikTok inteiro e Shorts`() {
+    fun `configuracao fixa da Etapa 3 bloqueia TikTok inteiro, Shorts e Reels`() {
         // Guarda: é o padrão da RN-02 que esta etapa sabe executar. RN-12: o filtro segue a config.
-        assertEquals(setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS), RECURSOS_FIXOS)
+        assertEquals(setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS, Recurso.IG_REELS), RECURSOS_FIXOS)
         assertEquals(Acao.Nenhuma, decidir(RECURSOS_FIXOS, YOUTUBE))
         assertEquals(Acao.Voltar(Recurso.YT_SHORTS), decidir(RECURSOS_FIXOS, YOUTUBE, Tela.YT_SHORTS_PLAYER))
         assertEquals(Acao.Nenhuma, decidir(RECURSOS_FIXOS, INSTAGRAM))
+        assertEquals(Acao.Voltar(Recurso.IG_REELS), decidir(RECURSOS_FIXOS, INSTAGRAM, Tela.IG_REELS_ABA))
         assertEquals(
-            setOf(TIKTOK, "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go", YOUTUBE),
+            setOf(TIKTOK, "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go", YOUTUBE, INSTAGRAM),
             pacotesMonitorados(RECURSOS_FIXOS),
         )
     }
@@ -100,6 +101,34 @@ class DecisaoTest {
         assertEquals(
             Acao.Inicio(Recurso.YT_APP),
             decidir(setOf(Recurso.YT_SHORTS, Recurso.YT_APP), YOUTUBE, Tela.YT_SHORTS_PLAYER),
+        )
+    }
+
+    @Test
+    fun `RN-08 aba Reels com Reels ligado volta`() {
+        assertEquals(
+            Acao.Voltar(Recurso.IG_REELS),
+            decidir(setOf(Recurso.IG_REELS), INSTAGRAM, Tela.IG_REELS_ABA),
+        )
+    }
+
+    @Test
+    fun `RN-08 Reels desligado libera a aba`() {
+        assertEquals(Acao.Nenhuma, decidir(setOf(Recurso.TIKTOK_APP), INSTAGRAM, Tela.IG_REELS_ABA))
+    }
+
+    @Test
+    fun `RN-08 tela segura e desconhecida do Instagram nao bloqueiam`() {
+        val reels = setOf(Recurso.IG_REELS)
+        assertEquals(Acao.Nenhuma, decidir(reels, INSTAGRAM, Tela.IG_SEGURA))
+        assertEquals(Acao.Nenhuma, decidir(reels, INSTAGRAM, Tela.DESCONHECIDA))
+    }
+
+    @Test
+    fun `RN-07 app inteiro do Instagram vence o Reels`() {
+        assertEquals(
+            Acao.Inicio(Recurso.IG_APP),
+            decidir(setOf(Recurso.IG_REELS, Recurso.IG_APP), INSTAGRAM, Tela.IG_REELS_ABA),
         )
     }
 }
