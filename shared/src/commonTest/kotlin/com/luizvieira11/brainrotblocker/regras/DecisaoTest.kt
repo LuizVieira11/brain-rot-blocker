@@ -1,5 +1,7 @@
 package com.luizvieira11.brainrotblocker.regras
 
+import com.luizvieira11.brainrotblocker.deteccao.Tela
+import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,10 +63,43 @@ class DecisaoTest {
     }
 
     @Test
-    fun `configuracao fixa da Etapa 1 bloqueia so o TikTok inteiro`() {
-        // Guarda: é o padrão da RN-02 que esta etapa sabe executar.
-        assertEquals(setOf(Recurso.TIKTOK_APP), RECURSOS_FIXOS)
+    fun `configuracao fixa da Etapa 2 bloqueia TikTok inteiro e Shorts`() {
+        // Guarda: é o padrão da RN-02 que esta etapa sabe executar. RN-12: o filtro segue a config.
+        assertEquals(setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS), RECURSOS_FIXOS)
         assertEquals(Acao.Nenhuma, decidir(RECURSOS_FIXOS, YOUTUBE))
+        assertEquals(Acao.Voltar(Recurso.YT_SHORTS), decidir(RECURSOS_FIXOS, YOUTUBE, Tela.YT_SHORTS_PLAYER))
         assertEquals(Acao.Nenhuma, decidir(RECURSOS_FIXOS, INSTAGRAM))
+        assertEquals(
+            setOf(TIKTOK, "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go", YOUTUBE),
+            pacotesMonitorados(RECURSOS_FIXOS),
+        )
+    }
+
+    @Test
+    fun `RN-05 player de Shorts com Shorts ligado volta`() {
+        assertEquals(
+            Acao.Voltar(Recurso.YT_SHORTS),
+            decidir(setOf(Recurso.YT_SHORTS), YOUTUBE, Tela.YT_SHORTS_PLAYER),
+        )
+    }
+
+    @Test
+    fun `RN-05 Shorts desligado libera o player`() {
+        assertEquals(Acao.Nenhuma, decidir(setOf(Recurso.TIKTOK_APP), YOUTUBE, Tela.YT_SHORTS_PLAYER))
+    }
+
+    @Test
+    fun `RN-05 tela segura e desconhecida nao bloqueiam`() {
+        val shorts = setOf(Recurso.YT_SHORTS)
+        assertEquals(Acao.Nenhuma, decidir(shorts, YOUTUBE, Tela.YT_SEGURA))
+        assertEquals(Acao.Nenhuma, decidir(shorts, YOUTUBE, Tela.DESCONHECIDA))
+    }
+
+    @Test
+    fun `RN-07 app inteiro do YouTube vence o Shorts`() {
+        assertEquals(
+            Acao.Inicio(Recurso.YT_APP),
+            decidir(setOf(Recurso.YT_SHORTS, Recurso.YT_APP), YOUTUBE, Tela.YT_SHORTS_PLAYER),
+        )
     }
 }

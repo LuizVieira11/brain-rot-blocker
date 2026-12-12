@@ -6,3 +6,7 @@
 - Agentes: só os globais de `~/.claude/agents/` (ver `decisoes.md`).
 - TDD (só testes): `.\gradlew.bat :shared:testAndroidHostTest --console=plain`. Os testes de `commonTest` rodam nessa tarefa e entram no gate.
 - O console do Gradle só mostra `AssertionError at Arquivo.kt:N`; o `expected/but was` está no XML de `shared/build/test-results/testAndroidHostTest/`.
+- Capturar árvore (só debug): `adb shell run-as <pacote> touch files/exportar_arvore` e reinstalar o APK; o serviço passa a gravar `files/arvore.xml` e não bloqueia nada.
+- Puxar com `adb exec-out run-as <pacote> cat files/arvore.xml` e conferir a tela por screenshot; no fim, apagar a chave e reinstalar.
+- Antes de versionar: trocar `/(text|content-desc|hint)=("[^"]*"|'[^']*')/g` por `$1=""` (os dois tipos de aspas) e conferir que `grep -lE "(text|content-desc|hint)=(\"[^\"]|'[^'])" *.xml` não lista nada. Fixtures em `shared/src/androidHostTest/resources/fixtures/<app>/<versão>/`.
+- `uiautomator dump` derruba os serviços de acessibilidade enquanto roda: fazer por último.

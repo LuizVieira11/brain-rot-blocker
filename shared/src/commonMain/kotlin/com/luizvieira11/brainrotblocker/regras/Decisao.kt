@@ -1,18 +1,54 @@
 package com.luizvieira11.brainrotblocker.regras
 
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
+import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
 
 // shortcut: configuração fixa; as telas da Etapa 7 substituem.
-val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP)
+val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS)
 
 const val INTERVALO_MINIMO_ACAO_MS = 400L
 
-/** RN-07. */
-fun decidir(recursos: Set<Recurso>, pacote: String): Acao {
-    val regra = appDoPacote(pacote)?.appInteiro ?: return Acao.Nenhuma
-    return if (regra in recursos) Acao.Inicio(regra) else Acao.Nenhuma
+const val JANELA_VOLTAS_MS = 1500L
+
+data class EstadoSaida(val voltasMs: List<Long> = emptyList(), val ultimaAcaoMs: Long? = null)
+
+/** RN-06: voltar; na terceira classificação em 1,5 s, tela inicial. Uma ação a cada 400 ms. */
+fun resolverSaida(estado: EstadoSaida, acao: Acao, agoraMs: Long): Pair<Acao, EstadoSaida> {
+    // Tela liberada recomeça a contagem de voltas; o descarte pela trava não.
+    if (acao == Acao.Nenhuma) return acao to estado.copy(voltasMs = emptyList())
+    if (!podeAgir(agoraMs, estado.ultimaAcaoMs)) return Acao.Nenhuma to estado
+    if (acao !is Acao.Voltar) return acao to EstadoSaida(ultimaAcaoMs = agoraMs)
+
+    val recentes = estado.voltasMs.filter { agoraMs - it <= JANELA_VOLTAS_MS }
+    return if (recentes.size >= 2) {
+        Acao.Inicio(acao.alvo) to EstadoSaida(ultimaAcaoMs = agoraMs)
+    } else {
+        acao to EstadoSaida(recentes + agoraMs, agoraMs)
+    }
 }
+
+/** RN-07 antes da RN-05: app inteiro ligado vai direto para a tela inicial. */
+fun decidir(recursos: Set<Recurso>, pacote: String, tela: Tela = Tela.DESCONHECIDA): Acao {
+    val app = appDoPacote(pacote) ?: return Acao.Nenhuma
+    return when {
+        app.appInteiro in recursos -> Acao.Inicio(app.appInteiro)
+        tela == Tela.YT_SHORTS_PLAYER && Recurso.YT_SHORTS in recursos -> Acao.Voltar(Recurso.YT_SHORTS)
+        else -> Acao.Nenhuma
+    }
+}
+
+const val ASSENTAMENTO_MS = 250L
+
+const val JANELA_EVENTOS_MS = 250L
+
+/** RN-12: o primeiro evento depois de um período parado lê na hora; os da mesma janela esperam o fim dela. */
+fun atrasoLeitura(agoraMs: Long, ultimaLeituraMs: Long?): Long =
+    if (ultimaLeituraMs == null) 0 else (ultimaLeituraMs + JANELA_EVENTOS_MS - agoraMs).coerceAtLeast(0)
+
+/** RN-06: a tela lida logo depois de uma ação ainda pode ser a anterior; essa leitura é descartada. */
+fun leituraVale(inicioLeituraMs: Long, ultimaAcaoMs: Long?): Boolean =
+    ultimaAcaoMs == null || inicioLeituraMs - ultimaAcaoMs >= ASSENTAMENTO_MS
 
 /** RN-06: trava contra laço. */
 fun podeAgir(agoraMs: Long, ultimaAcaoMs: Long?): Boolean =

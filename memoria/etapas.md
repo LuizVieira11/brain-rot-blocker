@@ -18,7 +18,7 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 - Atenção: YouTube pode ficar em miniatura (picture-in-picture) ao ir para a tela inicial.
 - Pronta quando: abrir TikTok ou Lite cai na tela inicial com a mensagem.
 
-## Etapa 2 — Shorts do YouTube — pendente
+## Etapa 2 — Shorts do YouTube — aprovada pelo reviewer em 2026-12-12; falta teste no Motorola (`handoff/etapa-3.md`)
 - Exportar árvore no build debug; gravar fixtures reais (aba, feed, busca, link, início, vídeo comum).
 - `NoTela`, `classificar` para YouTube, ação voltar com repetição e intervalo (RN-06).
 - Precisa: aparelho com YouTube (IDs de view não confirmados).

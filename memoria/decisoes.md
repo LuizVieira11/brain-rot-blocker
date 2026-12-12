@@ -35,3 +35,6 @@
 - 2026-12-10: etapas ordenadas do mais simples ao mais difícil (spec 7, `etapas.md`). **Por quê:** pedido do usuário.
 - 2026-12-09: especificação e design APROVADOS e congelados, incluindo A-03, A-10, D-09, D-11 e o desbloqueio só quando nada é reconhecido. **Por quê:** aprovação do usuário. Desenvolvimento começa na próxima sessão.
 - 2026-12-10: na Etapa 1, fluxo autônomo planner → executioner(s) → reviewer até concluir, sem aprovar o plano antes; spec e design seguem congelados e commit só quando pedido. **Por quê:** pedido do usuário.
+- 2026-12-11: o fluxo autônomo vale para todas as etapas restantes (planner → executioner → reviewer, sem aprovar plano nem parar entre etapas); spec, design, bibliotecas novas e commit continuam exigindo o usuário. **Por quê:** pedido do usuário.
+- 2026-12-11: capturas no emulador que estiver rodando (instalar, navegar, puxar árvores) podem ser feitas sem pedir. **Por quê:** o usuário quer a coleta de dados autônoma.
+- 2026-12-11: aprovada a troca do teste `configuracao fixa da Etapa 1...` pela versão da Etapa 2 (TikTok inteiro e Shorts). **Por quê:** a etapa liga o Shorts na configuração fixa.

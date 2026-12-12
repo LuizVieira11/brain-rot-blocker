@@ -1,0 +1,17 @@
+package com.luizvieira11.brainrotblocker.deteccao
+
+data class NoTela(
+    val pacote: String,
+    val classe: String,
+    val viewId: String?,
+    val texto: String?,
+    val descricao: String?,
+    val selecionado: Boolean,
+    val rolavel: Boolean,
+    val filhos: List<NoTela>,
+)
+
+enum class Tela { YT_SHORTS_PLAYER, YT_SEGURA, DESCONHECIDA }
+
+/** RN-14: só build debug com a chave de desenvolvedor ligada exporta a árvore. */
+fun exportaArvore(debug: Boolean, chaveLigada: Boolean): Boolean = debug && chaveLigada

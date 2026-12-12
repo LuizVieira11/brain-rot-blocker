@@ -7,57 +7,175 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
+import com.luizvieira11.brainrotblocker.deteccao.IDS_CLASSIFICADOR
+import com.luizvieira11.brainrotblocker.deteccao.Tela
+import com.luizvieira11.brainrotblocker.deteccao.arvorePodada
+import com.luizvieira11.brainrotblocker.deteccao.classificar
+import com.luizvieira11.brainrotblocker.deteccao.exportaArvore
 import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
 import com.luizvieira11.brainrotblocker.regras.Acao
+import com.luizvieira11.brainrotblocker.regras.EstadoSaida
+import com.luizvieira11.brainrotblocker.regras.INTERVALO_MINIMO_ACAO_MS
+import com.luizvieira11.brainrotblocker.regras.JANELA_EVENTOS_MS
 import com.luizvieira11.brainrotblocker.regras.RECURSOS_FIXOS
+import com.luizvieira11.brainrotblocker.regras.Recurso
+import com.luizvieira11.brainrotblocker.regras.atrasoLeitura
 import com.luizvieira11.brainrotblocker.regras.decidir
 import com.luizvieira11.brainrotblocker.regras.encerraProcesso
-import com.luizvieira11.brainrotblocker.regras.podeAgir
+import com.luizvieira11.brainrotblocker.regras.leituraVale
+import com.luizvieira11.brainrotblocker.regras.resolverSaida
 import com.luizvieira11.brainrotblocker.regras.textoMensagem
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
+import java.io.File
+import java.io.IOException
 
 /** Casca do Android: as regras moram em `:shared`. Nada de pacote ou conteúdo em log (RN-14). */
 class BloqueioAccessibilityService : AccessibilityService() {
 
-    private val escopo = MainScope()
+    // DESIGN 5.8: a mensagem falhar não desfaz a ação nem derruba o serviço.
+    private val escopo = MainScope() + CoroutineExceptionHandler { _, _ -> }
     private val handler = Handler(Looper.getMainLooper())
-    private var ultimaAcaoMs: Long? = null
+    private var estadoSaida = EstadoSaida()
     private var mensagem: View? = null
     private val sumirMensagem = Runnable {
         mensagem?.animate()?.alpha(0f)?.setDuration(FADE_MS)?.withEndAction(::removerMensagem)
     }
 
-    override fun onServiceConnected() {
-        // RN-12
-        serviceInfo = serviceInfo.apply { packageNames = pacotesMonitorados(RECURSOS_FIXOS).toTypedArray() }
+    // Consultar a tela de outro app pode levar centenas de ms; na thread principal isso travava a mensagem.
+    private val leitor = HandlerThread("leitor").apply { start() }
+    private val leitura = Handler(leitor.looper) {
+        avaliarTela()
+        true
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        val pacote = event.packageName?.toString() ?: return
-        val acao = decidir(RECURSOS_FIXOS, pacote) as? Acao.Inicio ?: return
-        val agora = SystemClock.elapsedRealtime()
-        if (!podeAgir(agora, ultimaAcaoMs)) return
-        ultimaAcaoMs = agora
+    @Volatile
+    private var exportando = false
 
-        performGlobalAction(GLOBAL_ACTION_HOME)
-        if (encerraProcesso(acao, Build.VERSION.SDK_INT)) {
-            // shortcut: espera fixa de 1 s para o app sair do primeiro plano; rever se o processo sobreviver.
-            handler.postDelayed({
-                getSystemService(ActivityManager::class.java).killBackgroundProcesses(pacote)
-            }, 1000)
+    // Agendamento das leituras, usado pelas duas threads: sempre sob `agenda`.
+    private val agenda = Any()
+    private var lendo = false
+    private var eventoDuranteLeitura = false
+    private var ultimaLeituraMs: Long? = null
+
+    @Volatile
+    private var agendadaParaMs = 0L
+
+    private var destruido = false
+
+    override fun onServiceConnected() {
+        exportando = exportaArvore(BuildConfig.DEBUG, File(filesDir, "exportar_arvore").exists())
+        // RN-12. O modo captura observa todos os apps conhecidos.
+        val recursos = if (exportando) Recurso.entries.toSet() else RECURSOS_FIXOS
+        serviceInfo = serviceInfo.apply { packageNames = pacotesMonitorados(recursos).toTypedArray() }
+    }
+
+    // RN-12: uma leitura por vez. Evento durante a leitura vira uma só, 250 ms depois do fim dela.
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        synchronized(agenda) {
+            if (lendo) {
+                eventoDuranteLeitura = true
+            } else if (!leitura.hasMessages(AVALIAR)) {
+                agendar(atrasoLeitura(SystemClock.elapsedRealtime(), ultimaLeituraMs))
+            }
         }
-        // A mensagem falhar não desfaz a ação (DESIGN 5.8).
-        escopo.launch { runCatching { mostrarMensagem(textoMensagem(acao.alvo)) } }
+    }
+
+    private fun agendar(atrasoMs: Long) {
+        agendadaParaMs = SystemClock.elapsedRealtime() + atrasoMs
+        leitura.sendEmptyMessageDelayed(AVALIAR, atrasoMs)
+    }
+
+    /** Roda na thread `leitor`; a ação volta para a principal. */
+    private fun avaliarTela() {
+        synchronized(agenda) { lendo = true }
+        try {
+            lerTela()
+        } finally {
+            synchronized(agenda) {
+                lendo = false
+                ultimaLeituraMs = SystemClock.elapsedRealtime()
+                if (eventoDuranteLeitura) {
+                    eventoDuranteLeitura = false
+                    if (!leitura.hasMessages(AVALIAR)) agendar(JANELA_EVENTOS_MS)
+                }
+            }
+        }
+    }
+
+    private fun lerTela() {
+        val inicioMs = SystemClock.elapsedRealtime()
+        val raiz = rootInActiveWindow ?: return
+        val raizMs = SystemClock.elapsedRealtime() - inicioMs
+        // Modo captura não age, para dar para capturar telas bloqueáveis.
+        if (exportando) {
+            try {
+                exportarArvore(raiz, File(filesDir, "arvore.xml"))
+            } catch (_: IOException) {
+                // Captura de desenvolvimento: o próximo evento tenta de novo.
+            }
+            return
+        }
+        val pacote = raiz.packageName?.toString().orEmpty()
+        // RN-12: uma busca por ID (feita no processo do app) em vez de ler a árvore inteira.
+        val idsInicioMs = SystemClock.elapsedRealtime()
+        val achados = IDS_CLASSIFICADOR.filterTo(mutableSetOf()) { id ->
+            raiz.findAccessibilityNodeInfosByViewId(id).any { it.isVisibleToUser }
+        }
+        val idsMs = SystemClock.elapsedRealtime() - idsInicioMs
+        val tela = classificar(arvorePodada(pacote, achados))
+        // Só tempos e tipo de ação: nada de pacote, ID ou texto (RN-14).
+        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "fila=${inicioMs - agendadaParaMs}ms raiz=${raizMs}ms ids=${idsMs}ms")
+        handler.post { if (leituraVale(inicioMs, estadoSaida.ultimaAcaoMs)) sair(pacote, tela) }
+    }
+
+    private fun sair(pacote: String, tela: Tela) {
+        // Uma leitura pode terminar depois do onDestroy; as duas rodam na thread principal.
+        if (destruido) return
+        val (acao, estado) = resolverSaida(
+            estadoSaida,
+            decidir(RECURSOS_FIXOS, pacote, tela),
+            SystemClock.elapsedRealtime(),
+        )
+        estadoSaida = estado
+
+        val alvo = when (acao) {
+            Acao.Nenhuma -> return
+            is Acao.Voltar -> {
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                acao.alvo
+            }
+            is Acao.Inicio -> {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                if (encerraProcesso(acao, Build.VERSION.SDK_INT)) {
+                    // shortcut: espera fixa de 1 s para o app sair do primeiro plano; rever se o processo sobreviver.
+                    handler.postDelayed({
+                        getSystemService(ActivityManager::class.java).killBackgroundProcesses(pacote)
+                    }, 1000)
+                }
+                acao.alvo
+            }
+        }
+        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "acao=${acao::class.simpleName}")
+        // Relê mesmo que não chegue outro evento, e só depois da trava de 400 ms (RN-06).
+        synchronized(agenda) {
+            leitura.removeMessages(AVALIAR)
+            agendar(INTERVALO_MINIMO_ACAO_MS)
+        }
+        escopo.launch { mostrarMensagem(textoMensagem(alvo)) }
     }
 
     private fun mostrarMensagem(texto: String) {
@@ -100,11 +218,15 @@ class BloqueioAccessibilityService : AccessibilityService() {
     }
 
     private fun removerMensagem() {
-        mensagem?.let {
-            it.animate().cancel()
-            getSystemService(WindowManager::class.java).removeView(it)
-        }
+        val view = mensagem ?: return
+        // Zera antes: se o removeView falhar, a referência não trava as próximas mensagens.
         mensagem = null
+        view.animate().cancel()
+        try {
+            getSystemService(WindowManager::class.java).removeView(view)
+        } catch (_: IllegalArgumentException) {
+            // A janela já não existe: nada a remover.
+        }
     }
 
     private fun dp(valor: Int): Int = (valor * resources.displayMetrics.density).toInt()
@@ -112,6 +234,8 @@ class BloqueioAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        destruido = true
+        leitor.quit()
         escopo.cancel()
         handler.removeCallbacksAndMessages(null)
         removerMensagem()
@@ -119,7 +243,9 @@ class BloqueioAccessibilityService : AccessibilityService() {
     }
 
     private companion object {
+        const val ETIQUETA = "BrainRotBlocker"
         const val FADE_MS = 200L
         const val MENSAGEM_MS = 2000L
+        const val AVALIAR = 1
     }
 }
