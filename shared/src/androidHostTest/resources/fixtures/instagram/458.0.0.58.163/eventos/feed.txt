@@ -1,0 +1,7 @@
+androidx.recyclerview.widget.RecyclerView android:id/list 1176 0 2 4 16
+androidx.recyclerview.widget.RecyclerView android:id/list 584 0 2 5 16
+androidx.recyclerview.widget.RecyclerView android:id/list 0 0 2 6 16
+androidx.recyclerview.widget.RecyclerView android:id/list 948 0 4 6 16
+androidx.recyclerview.widget.RecyclerView android:id/list 0 0 4 6 37
+androidx.recyclerview.widget.RecyclerView android:id/list 0 0 4 6 38
+androidx.recyclerview.widget.RecyclerView android:id/list -812 0 2 6 38

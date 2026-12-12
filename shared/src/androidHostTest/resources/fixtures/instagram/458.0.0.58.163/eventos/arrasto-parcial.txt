@@ -1,0 +1,1 @@
+androidx.viewpager.widget.ViewPager com.instagram.android:id/clips_viewer_view_pager -30 0 0 0 7

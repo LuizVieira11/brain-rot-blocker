@@ -97,7 +97,7 @@ class ClassificadorTest {
     @Test
     fun `RN-12 so busca os IDs do proprio app`() {
         assertEquals(ASSINATURAS_PLAYER_SHORTS + ASSINATURAS_YT_SEGURA, idsClassificador(youtube))
-        assertEquals(setOf(abaReels), idsClassificador(instagram))
+        assertEquals(setOf(abaReels, "$instagram:id/clips_viewer_view_pager"), idsClassificador(instagram))
         assertEquals(emptySet(), idsClassificador("com.android.chrome"))
         assertEquals(emptySet(), idsClassificador("com.zhiliaoapp.musically"))
     }
@@ -123,6 +123,38 @@ class ClassificadorTest {
         assertEquals(Tela.IG_REELS_ABA, classificarPorIds(instagram) { true })
         assertEquals(Tela.IG_SEGURA, classificarPorIds(instagram) { false })
         assertEquals(Tela.DESCONHECIDA, classificarPorIds(instagram) { null })
+    }
+
+    private val pager = "$instagram:id/clips_viewer_view_pager"
+
+    @Test
+    fun `RN-09 pager sem barra de abas e o visualizador`() {
+        var raiz = noIg(pager)
+        repeat(30) { raiz = noIg(filhos = listOf(raiz)) }
+        assertEquals(Tela.IG_REELS_VISUALIZADOR, classificar(raiz))
+    }
+
+    @Test
+    fun `RN-08 RN-09 aba Reels com pager continua sendo a aba`() {
+        val raiz = noIg(filhos = listOf(noIg(pager), noIg(abaReels, selecionado = true)))
+        assertEquals(Tela.IG_REELS_ABA, classificar(raiz))
+    }
+
+    @Test
+    fun `RN-09 barra de abas vence o pager`() {
+        val raiz = noIg(filhos = listOf(noIg(pager), noIg(abaReels)))
+        assertEquals(Tela.IG_SEGURA, classificar(raiz))
+    }
+
+    @Test
+    fun `RN-09 consulta por ID acha o visualizador`() {
+        assertEquals(Tela.IG_REELS_VISUALIZADOR, classificarPorIds(instagram) { if (it == pager) false else null })
+    }
+
+    @Test
+    fun `RN-09 ID do pager em outro pacote e desconhecido`() {
+        val raiz = NoTela(youtube, "android.view.View", pager, null, null, false, false, emptyList())
+        assertEquals(Tela.DESCONHECIDA, classificar(raiz))
     }
 
     @Test

@@ -17,10 +17,14 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
+import com.luizvieira11.brainrotblocker.deteccao.EstadoVideo
 import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.deteccao.classificarPorIds
 import com.luizvieira11.brainrotblocker.deteccao.exportaArvore
+import com.luizvieira11.brainrotblocker.deteccao.lerVideo
 import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
+import com.luizvieira11.brainrotblocker.deteccao.trocaDeVideo
+import com.luizvieira11.brainrotblocker.deteccao.vencerTrocado
 import com.luizvieira11.brainrotblocker.regras.Acao
 import com.luizvieira11.brainrotblocker.regras.EstadoSaida
 import com.luizvieira11.brainrotblocker.regras.INTERVALO_MINIMO_ACAO_MS
@@ -48,6 +52,10 @@ class BloqueioAccessibilityService : AccessibilityService() {
     private val escopo = MainScope() + CoroutineExceptionHandler { _, _ -> }
     private val handler = Handler(Looper.getMainLooper())
     private var estadoSaida = EstadoSaida()
+
+    // RN-09. Só a thread principal.
+    private var video = EstadoVideo()
+    private var ultimaLeituraValidaMs: Long? = null
     private var mensagem: View? = null
     private val sumirMensagem = Runnable {
         mensagem?.animate()?.alpha(0f)?.setDuration(FADE_MS)?.withEndAction(::removerMensagem)
@@ -83,6 +91,20 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     // RN-12: uma leitura por vez. Evento durante a leitura vira uma só, 250 ms depois do fim dela.
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        // Sonda do modo captura. O evento é reciclado depois do callback: copiar aqui.
+        if (exportando && event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            try {
+                exportarEvento(event, File(filesDir, "eventos.txt"))
+            } catch (_: IOException) {
+                // Captura de desenvolvimento: perde só esta linha.
+            }
+        }
+        // RN-09: antes e independente do agendamento; só leitura começada depois daqui consome.
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+            trocaDeVideo(event.className?.toString(), event.scrollDeltaY)
+        ) {
+            video = video.copy(trocaMs = SystemClock.elapsedRealtime())
+        }
         synchronized(agenda) {
             if (lendo) {
                 eventoDuranteLeitura = true
@@ -137,15 +159,21 @@ class BloqueioAccessibilityService : AccessibilityService() {
         val idsMs = SystemClock.elapsedRealtime() - idsInicioMs
         // Só tempos e tipo de ação: nada de pacote, ID ou texto (RN-14).
         if (BuildConfig.DEBUG) Log.d(ETIQUETA, "fila=${inicioMs - agendadaParaMs}ms raiz=${raizMs}ms ids=${idsMs}ms")
-        handler.post { if (leituraVale(inicioMs, estadoSaida.ultimaAcaoMs)) sair(pacote, tela) }
+        handler.post { if (leituraVale(inicioMs, estadoSaida.ultimaAcaoMs)) sair(pacote, tela, inicioMs) }
     }
 
-    private fun sair(pacote: String, tela: Tela) {
+    private fun sair(pacote: String, tela: Tela, inicioMs: Long) {
         // Uma leitura pode terminar depois do onDestroy; as duas rodam na thread principal.
         if (destruido) return
+        video = lerVideo(vencerTrocado(video, inicioMs, ultimaLeituraValidaMs), tela, inicioMs)
+        ultimaLeituraValidaMs = inicioMs
+        // RN-09: a troca que esta leitura não podia ver precisa de outra, mesmo sem novo evento.
+        if (video.trocaMs != null) synchronized(agenda) {
+            if (!leitura.hasMessages(AVALIAR)) agendar(JANELA_EVENTOS_MS)
+        }
         val (acao, estado) = resolverSaida(
             estadoSaida,
-            decidir(RECURSOS_FIXOS, pacote, tela),
+            decidir(RECURSOS_FIXOS, pacote, tela, video.trocado),
             SystemClock.elapsedRealtime(),
         )
         estadoSaida = estado

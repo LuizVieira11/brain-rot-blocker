@@ -18,18 +18,18 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 - Atenção: YouTube pode ficar em miniatura (picture-in-picture) ao ir para a tela inicial.
 - Pronta quando: abrir TikTok ou Lite cai na tela inicial com a mensagem.
 
-## Etapa 2 — Shorts do YouTube — aprovada pelo reviewer em 2026-12-12; falta teste no Motorola (`handoff/etapa-4.md`)
+## Etapa 2 — Shorts do YouTube — aprovada pelo reviewer em 2026-12-12; falta teste no Motorola (`handoff/etapa-5.md`)
 - Exportar árvore no build debug; gravar fixtures reais (aba, feed, busca, link, início, vídeo comum).
 - `NoTela`, `classificar` para YouTube, ação voltar com repetição e intervalo (RN-06).
 - Precisa: aparelho com YouTube (IDs de view não confirmados).
 - Pronta quando: nenhum caminho abre o player de Shorts e vídeo longo continua tocando.
 
-## Etapa 3 — Aba Reels — aprovada pelo reviewer em 2026-12-12; sem commit, falta teste no Motorola (`handoff/etapa-4.md`)
+## Etapa 3 — Aba Reels — aprovada e commitada em 2026-12-12; falta teste no Motorola (`handoff/etapa-5.md`)
 - Fixtures do Instagram: aba Reels, feed, Direct, perfil, stories, busca.
 - Classificador do Instagram e saída da aba (RN-08).
 - Pronta quando: a aba sai ao entrar e o resto do Instagram funciona.
 
-## Etapa 4 — Um vídeo por vez — pendente (a mais incerta)
+## Etapa 4 — Um vídeo por vez — implementada em 2026-12-12, commitada (103 testes), falta teste no Motorola (`handoff/etapa-5.md`)
 - Máquina de estados pura: primeiro item liberado; troca de item → voltar (RN-09).
 - Depende da sonda da Etapa 0 e das fixtures da Etapa 3.
 - Pronta quando: vídeo do Direct, Explorar, perfil e feed toca e não passa.

@@ -1,0 +1,8 @@
+androidx.viewpager.widget.ViewPager com.instagram.android:id/profile_viewpager 0 415 0 0 4
+androidx.viewpager.widget.ViewPager com.instagram.android:id/profile_viewpager 0 3 1 1 4
+androidx.recyclerview.widget.RecyclerView com.instagram.android:id/clips_grid_recyclerview 0 0 0 0 1
+androidx.recyclerview.widget.RecyclerView com.instagram.android:id/clips_grid_recyclerview 0 0 0 8 9
+androidx.recyclerview.widget.RecyclerView com.instagram.android:id/clips_grid_recyclerview 0 0 0 12 13
+androidx.viewpager.widget.ViewPager com.instagram.android:id/profile_viewpager 0 -23 1 1 4
+androidx.recyclerview.widget.RecyclerView android:id/list 0 0 -1 -1 -1
+androidx.viewpager.widget.ViewPager com.instagram.android:id/profile_viewpager 0 -9 0 0 4

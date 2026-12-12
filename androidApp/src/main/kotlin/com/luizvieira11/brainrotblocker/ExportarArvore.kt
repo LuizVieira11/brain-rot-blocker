@@ -1,7 +1,9 @@
 package com.luizvieira11.brainrotblocker
 
 import android.graphics.Rect
+import android.os.SystemClock
 import android.util.Xml
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.xmlpull.v1.XmlSerializer
 import java.io.File
@@ -22,6 +24,17 @@ internal fun exportarArvore(raiz: AccessibilityNodeInfo, destino: File) {
         }
     }
     parcial.renameTo(destino)
+}
+
+/** RN-14: sonda de rolagem do modo captura; só tempos, classes, IDs e números. */
+internal fun exportarEvento(evento: AccessibilityEvent, destino: File) {
+    val agoraMs = SystemClock.elapsedRealtime()
+    val fonte = evento.source?.viewIdResourceName
+    val fonteMs = SystemClock.elapsedRealtime() - agoraMs
+    destino.appendText(
+        "$agoraMs ${evento.className} $fonte ${evento.scrollDeltaY} ${evento.scrollDeltaX} " +
+            "${evento.fromIndex} ${evento.toIndex} ${evento.itemCount} $fonteMs\n",
+    )
 }
 
 // isChecked: o substituto só existe na API 36.

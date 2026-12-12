@@ -125,6 +125,42 @@ class DecisaoTest {
     }
 
     @Test
+    fun `RN-09 primeiro video do visualizador e liberado`() {
+        assertEquals(Acao.Nenhuma, decidir(setOf(Recurso.IG_REELS), INSTAGRAM, Tela.IG_REELS_VISUALIZADOR))
+    }
+
+    @Test
+    fun `RN-09 troca de video volta e nomeia IG Reels`() {
+        assertEquals(
+            Acao.Voltar(Recurso.IG_REELS),
+            decidir(setOf(Recurso.IG_REELS), INSTAGRAM, Tela.IG_REELS_VISUALIZADOR, videoTrocado = true),
+        )
+    }
+
+    @Test
+    fun `RN-09 Reels desligado libera a troca`() {
+        assertEquals(
+            Acao.Nenhuma,
+            decidir(setOf(Recurso.TIKTOK_APP), INSTAGRAM, Tela.IG_REELS_VISUALIZADOR, videoTrocado = true),
+        )
+    }
+
+    @Test
+    fun `RN-09 troca fora do visualizador nao bloqueia`() {
+        val reels = setOf(Recurso.IG_REELS)
+        assertEquals(Acao.Nenhuma, decidir(reels, INSTAGRAM, Tela.IG_SEGURA, videoTrocado = true))
+        assertEquals(Acao.Nenhuma, decidir(reels, INSTAGRAM, Tela.DESCONHECIDA, videoTrocado = true))
+    }
+
+    @Test
+    fun `RN-07 RN-09 app inteiro vence o visualizador`() {
+        assertEquals(
+            Acao.Inicio(Recurso.IG_APP),
+            decidir(setOf(Recurso.IG_REELS, Recurso.IG_APP), INSTAGRAM, Tela.IG_REELS_VISUALIZADOR, true),
+        )
+    }
+
+    @Test
     fun `RN-07 app inteiro do Instagram vence o Reels`() {
         assertEquals(
             Acao.Inicio(Recurso.IG_APP),

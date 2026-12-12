@@ -6,6 +6,7 @@ import com.luizvieira11.brainrotblocker.regras.decidir
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val PASTA = "instagram/458.0.0.58.163"
 
@@ -14,10 +15,49 @@ class ClassificadorInstagramTest {
 
     private val fixtures = listOf(
         "aba-reels", "feed-reel", "direct", "perfil", "stories",
-        "explorar", "busca", "visualizador-explorar", "visualizador-feed",
+        "explorar", "busca", "visualizador-explorar", "visualizador-feed", "visualizador-comentarios",
     )
 
     private fun ler(nome: String) = lerFixture(nome, PASTA)
+
+    /** Eventos de rolagem da sonda: `classe fonte dy dx de ate n`. */
+    private fun trocas(cenario: String): Int =
+        File("src/androidHostTest/resources/fixtures/$PASTA/eventos/$cenario.txt").readLines()
+            .map { it.split(' ') }
+            .count { trocaDeVideo(it[0], it[2].toInt()) }
+
+    @Test
+    fun `RN-09 visualizadores do Explorar e do feed sao reconhecidos e voltam na troca`() {
+        listOf("visualizador-explorar", "visualizador-feed").forEach {
+            val raiz = ler(it)
+            assertEquals(Tela.IG_REELS_VISUALIZADOR, classificar(raiz), it)
+            assertEquals(
+                Acao.Voltar(Recurso.IG_REELS),
+                decidir(setOf(Recurso.IG_REELS), raiz.pacote, classificar(raiz), videoTrocado = true),
+                it,
+            )
+        }
+    }
+
+    @Test
+    fun `RN-09 comentarios abertos sobre o primeiro video seguem liberados`() {
+        assertEquals(Tela.IG_REELS_VISUALIZADOR, classificar(ler("visualizador-comentarios")))
+        assertEquals(Acao.Nenhuma, acaoNa("visualizador-comentarios"))
+    }
+
+    @Test
+    fun `RN-09 passagens reais de video sao trocas`() {
+        listOf("passagem-explorar", "passagem-feed", "arrasto-parcial").forEach {
+            assertTrue(trocas(it) >= 1, it)
+        }
+    }
+
+    @Test
+    fun `RN-09 abrir comentarios compartilhar abas e feed nao sao trocas`() {
+        listOf("abertura", "comentarios", "compartilhar", "abas-perfil", "feed").forEach {
+            assertEquals(0, trocas(it), it)
+        }
+    }
 
     private fun acaoNa(fixture: String): Acao {
         val raiz = ler(fixture)

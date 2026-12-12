@@ -21,13 +21,15 @@ internal val ASSINATURAS_YT_SEGURA: Set<String> =
 /*
  * Instagram 458.0.0.58.163, tirado das fixtures.
  * Nenhum ID é exclusivo da aba Reels: o visualizador aberto pelo feed ou pelo Explorar tem os mesmos clips_*.
- * O sinal é o próprio nó clips_tab (barra de abas) selecionado. O visualizador, a busca e os stories não têm
- * a barra, então ficam desconhecidos e liberados.
+ * O sinal da aba é o próprio nó clips_tab (barra de abas) selecionado. O visualizador (RN-09) é o pager de vídeos
+ * sem a barra. Busca e stories não têm nenhum dos dois e ficam desconhecidos.
  */
 private const val IG_CLIPS_TAB = "com.instagram.android:id/clips_tab"
+private const val IG_PAGER_VIDEOS = "com.instagram.android:id/clips_viewer_view_pager"
 
 /** IDs que o classificador usa; o serviço procura só estes (RN-12). */
-val IDS_CLASSIFICADOR: Set<String> = ASSINATURAS_PLAYER_SHORTS + ASSINATURAS_YT_SEGURA + IG_CLIPS_TAB
+val IDS_CLASSIFICADOR: Set<String> =
+    ASSINATURAS_PLAYER_SHORTS + ASSINATURAS_YT_SEGURA + IG_CLIPS_TAB + IG_PAGER_VIDEOS
 
 /** Só os IDs do app em primeiro plano (RN-12). */
 fun idsClassificador(pacote: String): Set<String> =
@@ -68,6 +70,7 @@ fun classificar(raiz: NoTela): Tela = when (appDoPacote(raiz.pacote)) {
     AppAlvo.INSTAGRAM -> when {
         raiz.temSelecionado(IG_CLIPS_TAB) -> Tela.IG_REELS_ABA
         raiz.tem(setOf(IG_CLIPS_TAB)) -> Tela.IG_SEGURA
+        raiz.tem(setOf(IG_PAGER_VIDEOS)) -> Tela.IG_REELS_VISUALIZADOR
         else -> Tela.DESCONHECIDA
     }
     else -> Tela.DESCONHECIDA

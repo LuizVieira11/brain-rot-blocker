@@ -42,3 +42,6 @@
 - 2026-12-12: aprovada a troca do teste `configuracao fixa da Etapa 2...` pela versão da Etapa 3 (TikTok inteiro, Shorts e aba Reels). **Por quê:** a etapa liga o Reels na configuração fixa.
 - 2026-12-12: o Instagram do emulador é a conta pessoal; nas capturas, nada que avise outras pessoas (sem story de terceiros, sem conversa não lida, sem curtir, seguir ou digitar). **Por quê:** escolha do usuário.
 - 2026-12-12: trocar `hasMessages` por um booleano `agendada` no serviço foi descartado pelo agente, sob o pedido de corrigir as pendências do melhor jeito; o usuário pode reverter. **Por quê:** ganho desprezível.
+- 2026-12-12: RN-11 reescrita na spec (logo do feed, depois "Seguindo"; sem o logo não age; menu sem a opção fecha com voltar, uma vez). **Por quê:** o Instagram não tem mais a aba "Para você" e a regra antiga tiraria a pessoa do app. Aprovado pelo usuário.
+- 2026-12-12: aprovada a troca da linha do Instagram no teste `RN-12 so busca os IDs do proprio app` (inclui `clips_viewer_view_pager`); só essa linha. **Por quê:** o visualizador precisa ser reconhecido para a RN-09.
+- 2026-12-12: apagado, com aprovação do usuário, o teste `RN-09 abas horizontais nao sao troca`. **Por quê:** repetia `RN-09 abrir o video nao e troca`; as abas são cobertas pelos eventos reais.

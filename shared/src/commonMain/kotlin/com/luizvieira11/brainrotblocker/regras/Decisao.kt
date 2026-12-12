@@ -29,12 +29,19 @@ fun resolverSaida(estado: EstadoSaida, acao: Acao, agoraMs: Long): Pair<Acao, Es
 }
 
 /** RN-07 antes da RN-05: app inteiro ligado vai direto para a tela inicial. */
-fun decidir(recursos: Set<Recurso>, pacote: String, tela: Tela = Tela.DESCONHECIDA): Acao {
+fun decidir(
+    recursos: Set<Recurso>,
+    pacote: String,
+    tela: Tela = Tela.DESCONHECIDA,
+    videoTrocado: Boolean = false,
+): Acao {
     val app = appDoPacote(pacote) ?: return Acao.Nenhuma
     return when {
         app.appInteiro in recursos -> Acao.Inicio(app.appInteiro)
         tela == Tela.YT_SHORTS_PLAYER && Recurso.YT_SHORTS in recursos -> Acao.Voltar(Recurso.YT_SHORTS)
         tela == Tela.IG_REELS_ABA && Recurso.IG_REELS in recursos -> Acao.Voltar(Recurso.IG_REELS)
+        tela == Tela.IG_REELS_VISUALIZADOR && videoTrocado && Recurso.IG_REELS in recursos ->
+            Acao.Voltar(Recurso.IG_REELS)
         else -> Acao.Nenhuma
     }
 }
