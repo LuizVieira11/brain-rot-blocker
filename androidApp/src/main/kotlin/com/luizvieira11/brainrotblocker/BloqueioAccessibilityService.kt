@@ -2,6 +2,11 @@ package com.luizvieira11.brainrotblocker
 
 import android.accessibilityservice.AccessibilityService
 import android.app.ActivityManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -9,7 +14,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -18,28 +25,50 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.ESPERA_CLIQUE_MS
 import com.luizvieira11.brainrotblocker.deteccao.EstadoVideo
+import com.luizvieira11.brainrotblocker.deteccao.IG_LOGO
+import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.deteccao.Tela
+import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
 import com.luizvieira11.brainrotblocker.deteccao.classificarPorIds
+import com.luizvieira11.brainrotblocker.deteccao.deveAvisar
 import com.luizvieira11.brainrotblocker.deteccao.exportaArvore
 import com.luizvieira11.brainrotblocker.deteccao.lerVideo
+import com.luizvieira11.brainrotblocker.deteccao.monitoraSaude
+import com.luizvieira11.brainrotblocker.deteccao.observarSaude
 import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
 import com.luizvieira11.brainrotblocker.deteccao.trocaDeVideo
 import com.luizvieira11.brainrotblocker.deteccao.vencerTrocado
 import com.luizvieira11.brainrotblocker.regras.Acao
+import com.luizvieira11.brainrotblocker.regras.CHAVES_DE_USO_UNICO
+import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.EstadoServico
+import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.INTERVALO_MINIMO_ACAO_MS
 import com.luizvieira11.brainrotblocker.regras.JANELA_EVENTOS_MS
-import com.luizvieira11.brainrotblocker.regras.ModoExplorar
+import com.luizvieira11.brainrotblocker.regras.Modo
 import com.luizvieira11.brainrotblocker.regras.RECURSOS_FIXOS
 import com.luizvieira11.brainrotblocker.regras.Recurso
+import com.luizvieira11.brainrotblocker.regras.amostrar
+import com.luizvieira11.brainrotblocker.regras.aplicarChaves
 import com.luizvieira11.brainrotblocker.regras.atrasoLeitura
-import com.luizvieira11.brainrotblocker.regras.configuracaoDeTeste
+import com.luizvieira11.brainrotblocker.regras.atualizarTma
+import com.luizvieira11.brainrotblocker.regras.avisoUmMinuto
+import com.luizvieira11.brainrotblocker.regras.baseDaAmostra
+import com.luizvieira11.brainrotblocker.regras.configBloqueioDeTeste
+import com.luizvieira11.brainrotblocker.regras.dataLocal
 import com.luizvieira11.brainrotblocker.regras.encerraProcesso
 import com.luizvieira11.brainrotblocker.regras.leituraVale
+import com.luizvieira11.brainrotblocker.regras.mudouFuso
+import com.luizvieira11.brainrotblocker.regras.mudouHora
 import com.luizvieira11.brainrotblocker.regras.passo
+import com.luizvieira11.brainrotblocker.regras.pausaAtiva
+import com.luizvieira11.brainrotblocker.regras.telaContavel
+import com.luizvieira11.brainrotblocker.regras.textoAvisoUmMinuto
 import com.luizvieira11.brainrotblocker.regras.textoMensagem
+import com.luizvieira11.brainrotblocker.regras.vigente
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -47,6 +76,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import java.io.File
 import java.io.IOException
+import java.util.TimeZone
 
 /** Casca do Android: as regras moram em `:shared`. Nada de pacote ou conteúdo em log (RN-14). */
 class BloqueioAccessibilityService : AccessibilityService() {
@@ -57,12 +87,34 @@ class BloqueioAccessibilityService : AccessibilityService() {
     // RN-06, RN-10 e RN-11. Só a thread principal.
     private var estado = EstadoServico()
 
-    // Fixados ao conectar; a thread `leitor` os lê.
+    // Fixada ao conectar; a thread `leitor` a lê.
     @Volatile
-    private var recursos = RECURSOS_FIXOS
+    private var config = ConfigBloqueio(RECURSOS_FIXOS)
+
+    // Tempo (RN-22 a RN-31). Só a thread principal.
+    private lateinit var preferencias: Preferencias
+    private var tempo = EstadoTempo()
+    private var bootCount: Int? = null
+    private var temSenha = false
+    private var baseParedeMs = 0L
+    private var amostraMs: Long? = null
+    private var leituraEmAlvo = false
+    private var ouvindoRelogio = false
+
+    // RN-13. Escrita só na thread principal; a `leitor` lê.
+    @Volatile
+    private var saude = emptyMap<AppAlvo, Saude>()
+
+    /** App e TMA da leitura anterior na mesma visita. */
+    private var saudeAnterior: Pair<AppAlvo, Long>? = null
 
     @Volatile
-    private var modo = ModoExplorar.SO_BUSCA
+    private var simularQuebra = false
+
+    private val tique = Runnable { aoTique() }
+    private val relogio = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = aoMudarRelogio(intent.action)
+    }
 
     // RN-09. Só a thread principal.
     private var video = EstadoVideo()
@@ -95,13 +147,87 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         exportando = exportaArvore(BuildConfig.DEBUG, File(filesDir, "exportar_arvore").exists())
-        val (ligados, modoExplorar) = configuracaoDeTeste(BuildConfig.DEBUG, filesDir.list().orEmpty().toSet())
-        recursos = ligados
-        modo = modoExplorar
+        val chaves = filesDir.list().orEmpty().toSet()
+        config = configBloqueioDeTeste(BuildConfig.DEBUG, chaves)
+        // shortcut: até a senha existir (Etapa 8), a chave de debug a simula.
+        temSenha = BuildConfig.DEBUG && "simular_senha" in chaves
+        simularQuebra = BuildConfig.DEBUG && "simular_quebra" in chaves
         // RN-12. O modo captura observa todos os apps conhecidos.
-        val monitorados = if (exportando) Recurso.entries.toSet() else ligados
+        val monitorados = if (exportando) Recurso.entries.toSet() else config.recursos
         serviceInfo = serviceInfo.apply { packageNames = pacotesMonitorados(monitorados).toTypedArray() }
+
+        preferencias = Preferencias(this)
+        bootCount = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }
+        // shortcut: mudança de hora com o serviço desligado não é vista (RN-30).
+        baseParedeMs = baseParede()
+        tempo = preferencias.lerTempo()
+        saude = preferencias.lerSaude()
+        atualizarRelogio()
+        val epoch = System.currentTimeMillis()
+        tempo = aplicarChaves(BuildConfig.DEBUG, chaves, tempo, dataLocal(epoch, offsetFusoMin(epoch)).dia)
+        if (BuildConfig.DEBUG) CHAVES_DE_USO_UNICO.forEach { File(filesDir, it).delete() }
+        preferencias.salvar(tempo)
+
+        val filtro = IntentFilter(Intent.ACTION_TIME_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(relogio, filtro, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(relogio, filtro)
+        }
+        ouvindoRelogio = true
+        agendarTique()
+        if (BuildConfig.DEBUG) {
+            Log.d(ETIQUETA, "conectado modo=${config.modo} pausa=${pausaAtiva(tempo)} pausas=${tempo.pausasHoje}")
+        }
     }
+
+    private fun atualizarRelogio() {
+        tempo = atualizarTma(tempo, SystemClock.elapsedRealtime(), bootCount)
+    }
+
+    private fun baseParede(): Long = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+
+    private fun offsetFusoMin(epochMs: Long): Int = TimeZone.getDefault().getOffset(epochMs) / 60_000
+
+    private fun telaLigada(): Boolean = getSystemService(PowerManager::class.java).isInteractive
+
+    private fun agendarTique() {
+        handler.removeCallbacks(tique)
+        handler.postDelayed(tique, TIQUE_MS)
+    }
+
+    /** RN-25 e RN-27: sem evento, o tempo passa do mesmo jeito. Para sozinho fora dos apps-alvo e sem pausa. */
+    private fun aoTique() {
+        atualizarRelogio()
+        preferencias.salvar(tempo)
+        val ligada = telaLigada()
+        if (!ligada) esquecerVisita()
+        // "Em app-alvo" vence sem leitura nova: a raiz pode vir nula indefinidamente.
+        val ultima = ultimaLeituraValidaMs
+        val noAlvo = leituraEmAlvo && ultima != null && SystemClock.elapsedRealtime() - ultima <= PRAZO_ALVO_MS
+        if (noAlvo && ligada) {
+            synchronized(agenda) { if (!lendo && !leitura.hasMessages(AVALIAR)) agendar(0) }
+        }
+        if (noAlvo || pausaAtiva(tempo)) agendarTique()
+        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "tique alvo=$noAlvo tela=$ligada pausa=${pausaAtiva(tempo)}")
+    }
+
+    /** RN-30. */
+    private fun aoMudarRelogio(acao: String?) {
+        atualizarRelogio()
+        when (acao) {
+            Intent.ACTION_TIME_CHANGED -> {
+                val base = baseParede()
+                tempo = mudouHora(tempo, automatico(Settings.Global.AUTO_TIME), base - baseParedeMs)
+                baseParedeMs = base
+            }
+            Intent.ACTION_TIMEZONE_CHANGED -> tempo = mudouFuso(tempo, automatico(Settings.Global.AUTO_TIME_ZONE))
+        }
+        preferencias.salvar(tempo)
+        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "relogio=$acao suspeitoAte=${tempo.suspeitoAteTma}")
+    }
+
+    private fun automatico(chave: String): Boolean = Settings.Global.getInt(contentResolver, chave, 1) == 1
 
     // RN-12: uma leitura por vez. Evento durante a leitura vira uma só, 250 ms depois do fim dela.
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -152,7 +278,12 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     private fun lerTela() {
         val inicioMs = SystemClock.elapsedRealtime()
-        val raiz = rootInActiveWindow ?: return
+        val raiz = rootInActiveWindow
+        if (raiz == null) {
+            // RN-25: fora dos apps monitorados a raiz vem nula; sem tela provada, o intervalo não conta.
+            handler.post(::esquecerVisita)
+            return
+        }
         val raizMs = SystemClock.elapsedRealtime() - inicioMs
         // Modo captura não age, para dar para capturar telas bloqueáveis.
         if (exportando) {
@@ -168,23 +299,39 @@ class BloqueioAccessibilityService : AccessibilityService() {
         val idsInicioMs = SystemClock.elapsedRealtime()
         // Os nós achados servem para o toque (RN-10, RN-11) sem nova busca.
         val nos = mutableMapOf<String, List<AccessibilityNodeInfo>>()
-        val tela = classificarPorIds(pacote, recursos) { id ->
+        val app = appDoPacote(pacote)
+        val versao = if (app != null && monitoraSaude(config.recursos, app)) versao(pacote) else null
+        // RN-13: os IDs que só dizem "conheço esta tela" param de ser buscados quando a contagem desarma.
+        val paraSaude = versao != null && saude[app].let { it == null || it.versionCode != versao || it.armada }
+        val classificada = classificarPorIds(pacote, config.recursos, paraSaude) { id ->
             val visiveis = raiz.findAccessibilityNodeInfosByViewId(id).filter { it.isVisibleToUser }
             if (visiveis.isEmpty()) return@classificarPorIds null
             nos[id] = visiveis
             visiveis.any { it.isSelected }
         }
+        val tela = if (simularQuebra) Tela.DESCONHECIDA else classificada
         val idsMs = SystemClock.elapsedRealtime() - idsInicioMs
         // Só tempos e tipo de ação: nada de pacote, ID ou texto (RN-14).
         if (BuildConfig.DEBUG) Log.d(ETIQUETA, "fila=${inicioMs - agendadaParaMs}ms raiz=${raizMs}ms ids=${idsMs}ms")
-        handler.post { if (leituraVale(inicioMs, estado.saida.ultimaAcaoMs)) sair(pacote, tela, nos, inicioMs) }
+        handler.post { if (leituraVale(inicioMs, estado.saida.ultimaAcaoMs)) sair(pacote, tela, versao, nos, inicioMs) }
     }
 
-    private fun sair(pacote: String, tela: Tela, nos: Map<String, List<AccessibilityNodeInfo>>, inicioMs: Long) {
+    private fun sair(
+        pacote: String,
+        tela: Tela,
+        versao: Long?,
+        nos: Map<String, List<AccessibilityNodeInfo>>,
+        inicioMs: Long,
+    ) {
         // Uma leitura pode terminar depois do onDestroy; as duas rodam na thread principal.
         if (destruido) return
         video = lerVideo(vencerTrocado(video, inicioMs, ultimaLeituraValidaMs), tela, inicioMs)
         ultimaLeituraValidaMs = inicioMs
+        leituraEmAlvo = appDoPacote(pacote) != null
+        val agindo = contarTempo(pacote, tela, IG_LOGO in nos, inicioMs)
+        observarDeteccao(pacote, versao, tela)
+        // RN-28: fora de vigência a troca de vídeo não fica guardada.
+        if (!agindo) video = EstadoVideo()
         // RN-09: a troca que esta leitura não podia ver precisa de outra, mesmo sem novo evento.
         if (video.trocaMs != null) synchronized(agenda) {
             if (!leitura.hasMessages(AVALIAR)) agendar(JANELA_EVENTOS_MS)
@@ -192,16 +339,19 @@ class BloqueioAccessibilityService : AccessibilityService() {
         var ok: Boolean? = null
         val (acao, novo) = passo(
             estado,
-            recursos,
-            modo,
+            config.recursos,
+            config.modoExplorar,
             pacote,
             tela,
             nos.mapValues { (_, achados) -> achados.map { it.isSelected } },
             video.trocado,
             inicioMs,
             SystemClock.elapsedRealtime(),
+            agindo,
         ) { toque -> clicar(nos[toque.viewId]?.getOrNull(toque.indice)).also { ok = it } }
         estado = novo
+        preferencias.salvar(tempo)
+        agendarTique()
 
         val alvo = when (acao) {
             Acao.Nenhuma -> return
@@ -234,6 +384,63 @@ class BloqueioAccessibilityService : AccessibilityService() {
             }
         }
         escopo.launch { mostrarMensagem(textoMensagem(alvo)) }
+    }
+
+    /** RN-25 e RN-24: amostra, avisa e devolve se o bloqueio está vigente (RN-28). */
+    private fun contarTempo(pacote: String, tela: Tela, temLogo: Boolean, inicioMs: Long): Boolean {
+        atualizarRelogio()
+        val epoch = System.currentTimeMillis()
+        val offset = offsetFusoMin(epoch)
+        val hoje = dataLocal(epoch, offset)
+        val contavel = config.modo == Modo.LIMITE_DIARIO && !pausaAtiva(tempo) && telaLigada() &&
+            telaContavel(config.recursos, pacote, tela, temLogo)
+        val antes = tempo
+        val (depois, base) = amostrar(tempo, hoje, amostraMs, contavel, inicioMs)
+        tempo = depois
+        amostraMs = base
+        if (avisoUmMinuto(config, antes, tempo, hoje)) {
+            if (BuildConfig.DEBUG) Log.d(ETIQUETA, "aviso=1min")
+            escopo.launch { mostrarMensagem(textoAvisoUmMinuto()) }
+        }
+        val agindo = vigente(config, tempo, temSenha, epoch, offset)
+        if (BuildConfig.DEBUG) {
+            Log.d(ETIQUETA, "tempo contavel=$contavel consumo=${tempo.consumoMs / 1000}s offset=$offset vigente=$agindo")
+        }
+        return agindo
+    }
+
+    private fun versao(pacote: String): Long? = try {
+        packageManager.getPackageInfo(pacote, 0).longVersionCode
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /** Sem tela provada em primeiro plano, o intervalo não conta para o limite nem para a detecção. */
+    private fun esquecerVisita() {
+        amostraMs = baseDaAmostra(amostraMs, telaProvada = false)
+        saudeAnterior = null
+    }
+
+    /** RN-13. Usa o TMA que [contarTempo] acabou de atualizar. */
+    private fun observarDeteccao(pacote: String, versao: Long?, tela: Tela) {
+        val app = appDoPacote(pacote)
+        if (app == null || versao == null || !telaLigada()) {
+            saudeAnterior = null
+            return
+        }
+        val antes = saude[app] ?: Saude()
+        val anteriorTma = saudeAnterior?.takeIf { it.first == app }?.second
+        var depois = observarSaude(antes, versao, tela != Tela.DESCONHECIDA, tempo.tma, anteriorTma)
+        saudeAnterior = app to tempo.tma
+        // shortcut: só o log; a notificação e o Início chegam na Etapa 7.
+        if (deveAvisar(depois)) {
+            if (BuildConfig.DEBUG) Log.d(ETIQUETA, "quebrada $app")
+            depois = depois.copy(avisado = true)
+        }
+        if (antes.quebrada && !depois.quebrada && BuildConfig.DEBUG) Log.d(ETIQUETA, "desmarcada $app")
+        if (depois == antes) return
+        saude = saude + (app to depois)
+        preferencias.salvarSaude(saude)
     }
 
     /** No nó ou até 3 níveis acima: o logo não é clicável, o avô dele é. */
@@ -298,6 +505,8 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         destruido = true
+        if (ouvindoRelogio) unregisterReceiver(relogio)
+        ouvindoRelogio = false
         leitor.quit()
         escopo.cancel()
         handler.removeCallbacksAndMessages(null)
@@ -311,5 +520,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
         const val MENSAGEM_MS = 2000L
         const val AVALIAR = 1
         const val RELER = 2
+        const val TIQUE_MS = 5_000L
+        const val PRAZO_ALVO_MS = 30_000L
     }
 }

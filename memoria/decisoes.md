@@ -50,3 +50,6 @@
 - 2026-12-12: único acréscimo em teste existente: fixtures novas na lista `fixtures` de `ClassificadorInstagramTest`. **Por quê:** as árvores novas passam pelas mesmas guardas (limpeza RN-14 e classificação) sem mudar expectativa.
 - 2026-12-12: "Seguindo" é achado pela posição (item 0 de 2; outra quantidade = menu sem a opção). **Por quê:** não depende do idioma nem lê texto da tela.
 - 2026-12-12: "Bloquear tudo" não bloqueia a busca aberta direto (sem passar pela grade). **Por quê:** o problema é a grade de vídeos; bloquear a busca pede outro sinal e pode jogar a pessoa na tela inicial.
+- 2026-12-12: RN-13: a contagem só arma quando o serviço vê um versionCode novo do app (a primeira versão vista conta), desarma na primeira tela reconhecida e só rearma na próxima troca. **Por quê:** senão quem usa só as conversas ganharia desbloqueio sem senha.
+- 2026-12-12: para a fixture `direct-conversa`, pode abrir uma conversa do Direct já lida, sem digitar, e acrescentá-la à lista `fixtures` de `ClassificadorInstagramTest` (única mudança em teste existente; aprovado pelo usuário). **Por quê:** a conversa precisa ser tela segura para a RN-13.
+- 2026-12-13: a Etapa 7 (telas) só começa depois que o usuário testar as Etapas 2 a 6 no Motorola. **Por quê:** a etapa é grande e visual, o limite de uso já estourou uma vez, e os testes no aparelho ficam resolvidos antes.

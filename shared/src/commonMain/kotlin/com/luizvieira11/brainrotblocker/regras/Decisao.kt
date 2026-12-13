@@ -19,6 +19,48 @@ fun configuracaoDeTeste(debug: Boolean, chaves: Set<String>): Pair<Set<Recurso>,
     return RECURSOS_FIXOS + extras to if (tudo) ModoExplorar.TUDO else ModoExplorar.SO_BUSCA
 }
 
+/** RN-25: tela de item marcado; no app inteiro, qualquer tela dele. */
+fun telaContavel(recursos: Set<Recurso>, pacote: String, tela: Tela, temLogo: Boolean = true): Boolean {
+    val app = appDoPacote(pacote) ?: return false
+    if (app.appInteiro in recursos) return true
+    val recurso = when (tela) {
+        Tela.YT_SHORTS_PLAYER -> Recurso.YT_SHORTS
+        Tela.IG_REELS_ABA, Tela.IG_REELS_VISUALIZADOR -> Recurso.IG_REELS
+        Tela.IG_EXPLORAR_GRADE -> Recurso.IG_EXPLORAR
+        // O menu também é classificado como feed e o ID dele é genérico: só o logo conta.
+        Tela.IG_FEED_PARA_VOCE -> Recurso.IG_PARA_VOCE.takeIf { temLogo }
+        else -> null
+    }
+    return recurso != null && recurso in app.recursos && recurso in recursos
+}
+
+/** RN-20: o que o serviço usa até a Etapa 7; as chaves de modo só valem no debug. */
+// shortcut: chaves de arquivo no debug até as telas da Etapa 7.
+fun configBloqueioDeTeste(debug: Boolean, chaves: Set<String>): ConfigBloqueio {
+    val (recursos, modoExplorar) = configuracaoDeTeste(debug, chaves)
+    val config = ConfigBloqueio(recursos, modoExplorar)
+    return when {
+        !debug -> config
+        "modo_limite" in chaves -> config.copy(modo = Modo.LIMITE_DIARIO, limiteMin = 5)
+        "modo_horarios" in chaves -> config.copy(
+            modo = Modo.HORARIOS,
+            faixas = listOf(Faixa(22 * 60, 2 * 60, DiaSemana.entries.toSet())),
+        )
+        else -> config
+    }
+}
+
+/** Arquivos que o serviço aplica uma vez e apaga. */
+val CHAVES_DE_USO_UNICO = setOf("retomar", "pausar_5", "pausar_15", "pausar_30")
+
+/** RN-27, só no debug; pausa recusada deixa o estado como está. */
+fun aplicarChaves(debug: Boolean, chaves: Set<String>, tempo: EstadoTempo, hoje: Long): EstadoTempo {
+    if (!debug) return tempo
+    val retomado = if ("retomar" in chaves) retomar(tempo) else tempo
+    val minutos = DURACOES_PAUSA_MIN.firstOrNull { "pausar_$it" in chaves } ?: return retomado
+    return pausar(retomado, minutos, hoje) ?: retomado
+}
+
 const val INTERVALO_MINIMO_ACAO_MS = 400L
 
 const val JANELA_VOLTAS_MS = 1500L

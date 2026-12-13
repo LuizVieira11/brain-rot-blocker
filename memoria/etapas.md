@@ -40,7 +40,7 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 - "Para você": tocar em "Seguindo", senão voltar (RN-11). Depende do idioma do Instagram.
 - Pronta quando: dá para buscar um amigo no "Só busca" sem navegar pela grade.
 
-## Etapa 6 — Tempo e decisão — pendente
+## Etapa 6 — Tempo e decisão — implementada em 2026-12-12 (215 testes, emulador M1 a M6), aprovada e commitada (216 testes); falta Motorola (`handoff/etapa-6.md`)
 - Tudo puro em `shared`: modos, faixas, limite diário, pausa, TMA, ajuste suspeito, detecção quebrada.
 - Pronta quando: RN-20 a RN-31, RN-13 e RN-16 testados e conferidos no aparelho com configuração fixa.
 

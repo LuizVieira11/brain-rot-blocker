@@ -27,25 +27,32 @@ internal val ASSINATURAS_YT_SEGURA: Set<String> =
  * sem a barra. Busca e stories não têm nenhum dos dois e ficam desconhecidos.
  * Grade do Explorar (RN-10): aba de busca selecionada com cartões; a barra de busca some ao rolar.
  * Feed "Para você" (RN-11): logo do topo, ou o menu dele, que abre em janela própria e sem o logo.
+ * Conversa do Direct (RN-13): só o cabeçalho dela; é o único ID que só a saúde da detecção consulta.
  */
 internal const val IG_ABA_BUSCA = "com.instagram.android:id/search_tab"
 internal const val IG_GRADE = "com.instagram.android:id/grid_card_layout_container"
 internal const val IG_CAMPO_BUSCA = "com.instagram.android:id/action_bar_search_edit_text"
 internal const val IG_ITEM_MENU = "com.instagram.android:id/context_menu_item"
-internal const val IG_LOGO = "com.instagram.android:id/title_logo"
+const val IG_LOGO = "com.instagram.android:id/title_logo"
 private const val IG_CLIPS_TAB = "com.instagram.android:id/clips_tab"
 private const val IG_PAGER_VIDEOS = "com.instagram.android:id/clips_viewer_view_pager"
+private const val IG_CONVERSA = "com.instagram.android:id/direct_thread_header"
 
 /** IDs que o classificador usa; o serviço procura só estes (RN-12). */
 val IDS_CLASSIFICADOR: Set<String> =
     ASSINATURAS_PLAYER_SHORTS + ASSINATURAS_YT_SEGURA + IG_CLIPS_TAB + IG_PAGER_VIDEOS
 
 /** Só os IDs do app em primeiro plano (RN-12). */
-fun idsClassificador(pacote: String, recursos: Set<Recurso> = emptySet()): Set<String> = buildSet {
+fun idsClassificador(
+    pacote: String,
+    recursos: Set<Recurso> = emptySet(),
+    paraSaude: Boolean = false,
+): Set<String> = buildSet {
     // A ordem é a da consulta: a aba de busca vem antes da de Reels, que pode encerrar a consulta.
     if (Recurso.IG_EXPLORAR in recursos) addAll(listOf(IG_ABA_BUSCA, IG_GRADE, IG_CAMPO_BUSCA))
     addAll(IDS_CLASSIFICADOR)
     if (Recurso.IG_PARA_VOCE in recursos) addAll(listOf(IG_ITEM_MENU, IG_LOGO))
+    if (paraSaude) add(IG_CONVERSA)
 }.filterTo(mutableSetOf()) { it.startsWith("$pacote:id/") }
 
 /** Árvore só com os nós dos IDs conhecidos achados na tela. */
@@ -60,21 +67,26 @@ fun arvorePodada(pacote: String, idsAchados: Set<String>, idsSelecionados: Set<S
  * está visível, senão se está selecionado. A parada só vale porque as regras de bloqueio do [classificar]
  * vêm antes das de tela segura e não exigem ausência de outro ID.
  */
-fun classificarPorIds(pacote: String, recursos: Set<Recurso> = emptySet(), consultar: (String) -> Boolean?): Tela {
+fun classificarPorIds(
+    pacote: String,
+    recursos: Set<Recurso> = emptySet(),
+    paraSaude: Boolean = false,
+    consultar: (String) -> Boolean?,
+): Tela {
     val achados = mutableSetOf<String>()
     val selecionados = mutableSetOf<String>()
     var tela = Tela.DESCONHECIDA
-    for (id in idsClassificador(pacote, recursos)) {
+    for (id in idsClassificador(pacote, recursos, paraSaude)) {
         val selecionado = consultar(id) ?: continue
         achados += id
         if (selecionado) selecionados += id
-        tela = classificar(arvorePodada(pacote, achados, selecionados), recursos)
+        tela = classificar(arvorePodada(pacote, achados, selecionados), recursos, paraSaude)
         if (tela == Tela.YT_SHORTS_PLAYER || tela == Tela.IG_REELS_ABA) break
     }
     return tela
 }
 
-fun classificar(raiz: NoTela, recursos: Set<Recurso> = emptySet()): Tela = when (appDoPacote(raiz.pacote)) {
+fun classificar(raiz: NoTela, recursos: Set<Recurso> = emptySet(), paraSaude: Boolean = false): Tela = when (appDoPacote(raiz.pacote)) {
     AppAlvo.YOUTUBE -> when {
         raiz.tem(ASSINATURAS_PLAYER_SHORTS) -> Tela.YT_SHORTS_PLAYER
         raiz.tem(ASSINATURAS_YT_SEGURA) -> Tela.YT_SEGURA
@@ -88,6 +100,8 @@ fun classificar(raiz: NoTela, recursos: Set<Recurso> = emptySet()): Tela = when 
         Recurso.IG_PARA_VOCE in recursos && raiz.tem(setOf(IG_LOGO)) -> Tela.IG_FEED_PARA_VOCE
         raiz.tem(setOf(IG_CLIPS_TAB)) -> Tela.IG_SEGURA
         raiz.tem(setOf(IG_PAGER_VIDEOS)) -> Tela.IG_REELS_VISUALIZADOR
+        // Depois das que bloqueiam: um vídeo aberto por cima da conversa continua sendo o visualizador.
+        paraSaude && raiz.tem(setOf(IG_CONVERSA)) -> Tela.IG_SEGURA
         else -> Tela.DESCONHECIDA
     }
     else -> Tela.DESCONHECIDA

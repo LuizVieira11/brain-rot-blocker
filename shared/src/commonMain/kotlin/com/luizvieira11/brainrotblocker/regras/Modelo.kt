@@ -17,3 +17,22 @@ sealed interface Acao {
     /** `indice`: qual dos nós visíveis com esse ID. */
     data class Clicar(val viewId: String, val alvo: Alvo, val indice: Int = 0) : Acao
 }
+
+enum class DiaSemana { SEG, TER, QUA, QUI, SEX, SAB, DOM }
+
+/** RN-20. */
+enum class Modo { SEMPRE, HORARIOS, LIMITE_DIARIO }
+
+/** RN-21: minutos do dia; início inclusivo, fim exclusivo. */
+data class Faixa(val inicioMin: Int, val fimMin: Int, val dias: Set<DiaSemana>)
+
+/** Um único bloqueio (spec 6.1). Os campos de sites entram na Etapa 9. */
+data class ConfigBloqueio(
+    val recursos: Set<Recurso>,
+    val modoExplorar: ModoExplorar = ModoExplorar.SO_BUSCA,
+    val modo: Modo = Modo.SEMPRE,
+    val faixas: List<Faixa> = emptyList(),
+    val limiteMin: Int = 30,
+    val diasLimite: Set<DiaSemana> = DiaSemana.entries.toSet(),
+    val protecaoLigada: Boolean = true,
+)

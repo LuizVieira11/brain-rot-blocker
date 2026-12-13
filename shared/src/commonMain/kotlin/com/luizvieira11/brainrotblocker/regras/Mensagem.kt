@@ -9,6 +9,7 @@ import brainrotblocker.shared.generated.resources.alvo_navegador
 import brainrotblocker.shared.generated.resources.alvo_tiktok_app
 import brainrotblocker.shared.generated.resources.alvo_yt_app
 import brainrotblocker.shared.generated.resources.alvo_yt_shorts
+import brainrotblocker.shared.generated.resources.aviso_um_minuto
 import brainrotblocker.shared.generated.resources.mensagem_bloqueio
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -27,3 +28,6 @@ internal fun nomeDoAlvo(alvo: Alvo): StringResource = when (alvo) {
 /** RN-15. */
 suspend fun textoMensagem(alvo: Alvo): String =
     getString(Res.string.mensagem_bloqueio, getString(nomeDoAlvo(alvo)))
+
+/** RN-24, A-10. */
+suspend fun textoAvisoUmMinuto(): String = getString(Res.string.aviso_um_minuto)

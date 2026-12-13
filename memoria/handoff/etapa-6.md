@@ -1,6 +1,19 @@
-# Próximo passo: revisar a Etapa 5, commit e Motorola; depois Etapa 6
+# Próximo passo: usuário testa as Etapas 2 a 6 no Motorola; só depois Etapa 7
 
-Etapas 0 a 4 commitadas. Etapa 5 (RN-10, RN-11) implementada em 2026-12-12, sem commit, aguarda reviewer. Falta Motorola das Etapas 2, 3, 4 e 5. Fluxo autônomo (`decisoes.md`).
+Etapas 0 a 5 commitadas. Etapa 6 (RN-13, RN-16, RN-20 a RN-31) aprovada e commitada. Regressão da raiz nula coberta por `LimiteTest` (`baseDaAmostra`); a chamada no serviço não tem teste. Falta Motorola das Etapas 2 a 6. Fluxo autônomo (`decisoes.md`).
+
+## Roteiro Motorola, Etapa 6 (usuário)
+- Limite (`modo_limite`): Shorts livre, aviso aos 4 min, sai aos 5; vídeo longo toca. Bloquear a tela no meio não conta.
+- Horários (`modo_horarios`, 22:00 às 02:00): virada das 22:00 com o app aberto.
+- Pausa (`pausar_15`) e reiniciar: segue livre. Mudar hora e fuso à mão com `simular_senha`.
+- Detecção: usar Instagram e YouTube normalmente após uma atualização deles; não pode aparecer "quebrada" (log de debug).
+
+## Pendências da Etapa 6
+- Sem tela ainda: aviso de "quebrada" é só log de debug; notificação, Início e o botão de `desbloquearQuebrado` são da Etapa 7. O Início deve ignorar marca de versão diferente da instalada.
+- `direct_thread_header` não está em `IDS_CLASSIFICADOR`: só é consultado com a contagem armada (`paraSaude`).
+- Mudança de hora ou fuso com o serviço desligado não é vista (RN-30).
+- Tempo na tela inicial de até 5 s pode entrar na amostra (intervalo entre tiques).
+- Serviço religado com o app parado na tela só age no próximo evento.
 
 ## Roteiro Motorola, Etapa 5 (usuário)
 - Instalar o debug e ligar o serviço. Ligar as chaves (o serviço lê só ao conectar; depois de criar, desligar e ligar o serviço):

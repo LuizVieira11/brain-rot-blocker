@@ -16,7 +16,7 @@ class ClassificadorInstagramTest {
     private val fixtures = listOf(
         "aba-reels", "feed-reel", "direct", "perfil", "stories",
         "explorar", "busca", "visualizador-explorar", "visualizador-feed", "visualizador-comentarios",
-        "explorar-rolado", "feed-menu", "feed-seguindo", "perfil-busca",
+        "explorar-rolado", "feed-menu", "feed-seguindo", "perfil-busca", "direct-conversa",
     )
 
     private fun ler(nome: String) = lerFixture(nome, PASTA)

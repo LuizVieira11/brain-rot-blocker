@@ -9,4 +9,5 @@
     <string name="alvo_ig_app">Instagram</string>
     <string name="alvo_tiktok_app">TikTok</string>
     <string name="alvo_navegador">o navegador</string>
+    <string name="aviso_um_minuto">Falta 1 minuto do seu limite de hoje</string>
 </resources>

@@ -28,3 +28,7 @@ Formato: sintoma, causa, como evitar. Inclui erros de lógica encontrados no có
 - 2026-12-12: serviço (re)ligado com o Instagram parado na tela não faz nada. Causa: sem evento não há leitura. Ao testar, reabrir o app (início e ícone) depois de reinstalar.
 - 2026-12-12: a grade do Explorar só tem `grid_card_layout_container` depois de carregar (antes é esqueleto) e `explore_action_bar` some na rolagem. Reconhecer por `search_tab` selecionado + grade.
 - 2026-12-12: o app podia tocar num menu aberto pela pessoa (RN-11). Causa: o toque no logo ou em "Seguindo" continuava valendo depois de recusado, do logo sumir ou do menu fechar. Evitar: permissão para mexer na tela tem janela curta (`PRAZO_MENU_MS`) e acaba quando o alvo some.
+- 2026-12-12: fora dos pacotes monitorados `rootInActiveWindow` vem nulo, então a leitura do tique não chega a `sair`. Sintoma: tempo na tela inicial (até 30 s) contado no limite. Causa: a base da amostra sobrevivia. Evitar: raiz nula apaga a base (`esquecerVisita`); estado "em app-alvo" tem prazo (`PRAZO_ALVO_MS`).
+- 2026-12-12: `settings delete` seguido na hora de `settings put` de `enabled_accessibility_services` não religa o serviço (mesmo PID, chaves de debug sem aplicar). Esperar `adb shell sleep 3` entre os dois.
+- 2026-12-12: YouTube em tela cheia não mostra nenhum ID conhecido (fica DESCONHECIDA). Para a RN-13 só importa se, numa versão nova, a pessoa nunca passar por uma tela reconhecida antes.
+- 2026-12-12: a conversa do Direct sai preta no `screencap` (janela protegida); a árvore de acessibilidade vem normal.

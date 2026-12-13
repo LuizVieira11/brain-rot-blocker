@@ -26,6 +26,7 @@ data class EstadoServico(
  * Uma leitura vira no máximo uma ação: observar, decidir, travar (RN-06) e registrar só o que passou.
  * [nos]: para cada ID visível, se cada nó achado está selecionado. [clicar] faz o toque e diz se o
  * Android aceitou: recusa no logo é desistência; os outros toques ficam registrados, para não repetir.
+ * Fora de [vigente] (RN-28) nada age e o que se sabia das visitas é esquecido.
  */
 fun passo(
     estado: EstadoServico,
@@ -37,8 +38,12 @@ fun passo(
     videoTrocado: Boolean,
     inicioLeituraMs: Long,
     agoraMs: Long,
+    vigente: Boolean = true,
     clicar: (Acao.Clicar) -> Boolean = { true },
 ): Pair<Acao, EstadoServico> {
+    if (!vigente) {
+        return Acao.Nenhuma to EstadoServico(resolverSaida(estado.saida, Acao.Nenhuma, agoraMs).second)
+    }
     var explorar = estado.explorar
     var paraVoce = estado.paraVoce
     val itensMenu = nos[IG_ITEM_MENU]?.size ?: 0
