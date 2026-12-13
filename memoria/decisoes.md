@@ -53,3 +53,5 @@
 - 2026-12-12: RN-13: a contagem só arma quando o serviço vê um versionCode novo do app (a primeira versão vista conta), desarma na primeira tela reconhecida e só rearma na próxima troca. **Por quê:** senão quem usa só as conversas ganharia desbloqueio sem senha.
 - 2026-12-12: para a fixture `direct-conversa`, pode abrir uma conversa do Direct já lida, sem digitar, e acrescentá-la à lista `fixtures` de `ClassificadorInstagramTest` (única mudança em teste existente; aprovado pelo usuário). **Por quê:** a conversa precisa ser tela segura para a RN-13.
 - 2026-12-13: a Etapa 7 (telas) só começa depois que o usuário testar as Etapas 2 a 6 no Motorola. **Por quê:** a etapa é grande e visual, o limite de uso já estourou uma vez, e os testes no aparelho ficam resolvidos antes.
+- 2026-12-13: aceitos até o teste no Motorola os limites listados em `handoff/etapa-6.md` ("Limites conhecidos"). **Por quê:** o teste no aparelho mostra quais incomodam de fato.
+- 2026-12-13: aceito que o teste da RN-26 espere 119.999 ms no dia 1 (a matriz da spec diz 2 min). **Por quê:** nenhum bloqueio muda; só se perde o trecho entre a última leitura e a meia-noite.

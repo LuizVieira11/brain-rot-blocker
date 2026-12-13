@@ -1,7 +1,7 @@
 # Memória do projeto — BrainRotBlocker
 
-## Estado atual (2026-12-12)
-- Etapas 0 e 1 feitas e commitadas. Etapa 2 (Shorts) aprovada e commitada. Etapa 3 (aba Reels) commitada (70 testes). Etapa 4 (RN-09) commitada (103 testes). Etapa 5 commitada (147 testes). Etapa 6 commitada (216 testes). Parado: Etapa 7 só depois do Motorola (decisão de 2026-12-13). Falta Motorola das Etapas 2 a 6.
+## Estado atual (2026-12-13)
+- Etapas 0 e 1 feitas e commitadas. Etapa 2 (Shorts) aprovada e commitada. Etapa 3 (aba Reels) commitada (70 testes). Etapa 4 (RN-09) commitada (103 testes). Etapa 5 commitada (147 testes). Etapa 6 commitada (216 testes). Em 2026-12-13 o usuário testou as Etapas 2 a 5 no Motorola e informou que funcionam; a Etapa 6 falta testar no aparelho. Etapa 7 aguarda o pedido dele.
 - Explorar e "Para você" só ligam no debug, por arquivos-chave, até a Etapa 7.
 
 ## Arquivos
