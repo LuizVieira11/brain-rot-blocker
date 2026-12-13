@@ -77,18 +77,25 @@ import brainrotblocker.shared.generated.resources.so_busca
 import brainrotblocker.shared.generated.resources.voltar
 import com.luizvieira11.brainrotblocker.regras.ModoExplorar
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** DESIGN 4.11. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BarraSuperior(titulo: String, aoVoltar: () -> Unit, rolagem: TopAppBarScrollBehavior? = null) {
+fun BarraSuperior(
+    titulo: String,
+    aoVoltar: () -> Unit,
+    rolagem: TopAppBarScrollBehavior? = null,
+    iconeVoltar: DrawableResource = Res.drawable.ic_arrow_back,
+    descricaoVoltar: StringResource = Res.string.voltar,
+) {
     TopAppBar(
         title = { Text(titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge) },
         navigationIcon = {
             IconButton(onClick = aoVoltar) {
-                Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.voltar))
+                Icon(painterResource(iconeVoltar), stringResource(descricaoVoltar))
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -368,12 +375,14 @@ fun Estrutura(
     titulo: String,
     aoVoltar: () -> Unit,
     rodape: @Composable () -> Unit = {},
+    iconeVoltar: DrawableResource = Res.drawable.ic_arrow_back,
+    descricaoVoltar: StringResource = Res.string.voltar,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val rolagem = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         Modifier.nestedScroll(rolagem.nestedScrollConnection),
-        topBar = { BarraSuperior(titulo, aoVoltar, rolagem) },
+        topBar = { BarraSuperior(titulo, aoVoltar, rolagem, iconeVoltar, descricaoVoltar) },
         bottomBar = rodape,
     ) { margens ->
         Column(

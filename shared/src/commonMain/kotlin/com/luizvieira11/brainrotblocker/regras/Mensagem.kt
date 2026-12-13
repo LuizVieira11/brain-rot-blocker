@@ -14,6 +14,8 @@ import brainrotblocker.shared.generated.resources.canal_avisos
 import brainrotblocker.shared.generated.resources.canal_pausa
 import brainrotblocker.shared.generated.resources.pausado_ate
 import brainrotblocker.shared.generated.resources.retomar
+import brainrotblocker.shared.generated.resources.senha_foi_removida
+import brainrotblocker.shared.generated.resources.senha_removida_texto
 import brainrotblocker.shared.generated.resources.mensagem_bloqueio
 import brainrotblocker.shared.generated.resources.quebrada_texto
 import brainrotblocker.shared.generated.resources.quebrada_titulo
@@ -43,6 +45,13 @@ suspend fun textoQuebrada(app: AppAlvo): TextoNotificacao = TextoNotificacao(
     getString(Res.string.canal_avisos),
     getString(Res.string.quebrada_titulo, getString(nomeDoAlvo(app.appInteiro))),
     getString(Res.string.quebrada_texto),
+)
+
+/** RN-44. */
+suspend fun textoSenhaRemovida(): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.senha_foi_removida),
+    getString(Res.string.senha_removida_texto),
 )
 
 /** RN-24, A-10. */

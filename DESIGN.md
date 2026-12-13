@@ -313,7 +313,7 @@ Dois segmentos de 4 dp de altura, raio cheio, largura igual, 8 dp entre eles; fe
 - Teclado: `KeyboardType.Password`. `imeAction = Done`.
 - Na definição, o texto de apoio diz o que falta: "Mínimo de 10 caracteres", "Falta uma letra maiúscula", "Falta um número", "Falta um caractere especial".
 - Estados: padrão (`outline`), foco (`primary` 2 dp), erro (`error` + texto de apoio "Senha incorreta. Tentativas restantes: 3"), bloqueado após erros (campo desabilitado + `lock_clock` + "Tente de novo em 00:59"), sucesso (fecha a tela, sem animação de check).
-- Nunca preencher automaticamente, nunca sugerir no autofill (`contentType` de senha nova só na definição).
+- Nunca preencher, sugerir nem salvar no autofill: os campos de senha ficam fora do preenchimento automático e sem `contentType`.
 
 ### 4.10 Aviso de permissão desligada
 

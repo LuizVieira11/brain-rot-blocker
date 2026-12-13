@@ -1,11 +1,7 @@
-# Próximo passo: Etapa 7, quando o usuário pedir
+# Limites conhecidos da Etapa 6
 
-Teste no Motorola (2026-12-13): o usuário fez as seções 1 a 4 do roteiro (Etapas 2 a 5) e informou que funcionam. **Falta a seção 5 (Etapa 6: limite, horários, pausa, quebrada, relógio)**, sem tempo de fazer; passou só no emulador.
+Teste no Motorola das Etapas 2 a 7 informado como aprovado em 2026-12-13.
 Em aberto: o celular esquentou um pouco no teste (no cabo USB; causa não medida). APK debug com ~33 MB, quase todo dex; release está com `isMinifyEnabled = false` (tamanho com R8 não medido).
-
-Etapas 0 a 6 commitadas. Fluxo autônomo (`decisoes.md`).
-
-Roteiro do aparelho (preparação, chaves e passos): `testes/roteiro-motorola.md`. O usuário devolve o arquivo marcado e o log.
 
 ## Depende do usuário, fora do Motorola
 - RN-07 no Android 9 a 13: AVD `Pixel_API33` criado; entrar na Play nele e instalar o TikTok.

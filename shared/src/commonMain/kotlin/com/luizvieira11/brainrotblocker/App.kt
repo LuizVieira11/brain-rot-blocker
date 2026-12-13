@@ -10,18 +10,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luizvieira11.brainrotblocker.ui.Ajustes
 import com.luizvieira11.brainrotblocker.ui.BoasVindas
 import com.luizvieira11.brainrotblocker.ui.Divulgacao
+import com.luizvieira11.brainrotblocker.ui.Esqueci
 import com.luizvieira11.brainrotblocker.ui.EstadoApp
+import com.luizvieira11.brainrotblocker.ui.Historico
 import com.luizvieira11.brainrotblocker.ui.Inicio
 import com.luizvieira11.brainrotblocker.ui.ListaPermissoes
 import com.luizvieira11.brainrotblocker.ui.LocalCores
 import com.luizvieira11.brainrotblocker.ui.OQueBloquear
 import com.luizvieira11.brainrotblocker.ui.Pagina
+import com.luizvieira11.brainrotblocker.ui.PedirSenha
 import com.luizvieira11.brainrotblocker.ui.Pronto
 import com.luizvieira11.brainrotblocker.ui.QuandoBloquear
+import com.luizvieira11.brainrotblocker.ui.SenhaTela
 import com.luizvieira11.brainrotblocker.ui.Sistema
 import com.luizvieira11.brainrotblocker.ui.TemaDoApp
 
@@ -37,6 +43,8 @@ fun App(sistema: Sistema, botaoVoltar: @Composable (Boolean, () -> Unit) -> Unit
         LaunchedEffect(noite, pagina) { sistema.ajustarBarras(noite || pagina == Pagina.BOAS_VINDAS, noite) }
         val voltar: () -> Unit = { estado.fluxo.voltar()?.let { estado.fluxo = it } }
         botaoVoltar(estado.fluxo.voltar() != null, voltar)
+        // RN-42: sair do app encerra a sessão liberada.
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { estado.aoSairDoApp() }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (pagina) {
                 Pagina.BOAS_VINDAS -> BoasVindas { estado.fluxo = estado.fluxo.avancar() }
@@ -50,6 +58,10 @@ fun App(sistema: Sistema, botaoVoltar: @Composable (Boolean, () -> Unit) -> Unit
                     sistema.salvarTema(it)
                     tema = it
                 }
+                Pagina.SENHA -> SenhaTela(sistema, estado, voltar)
+                Pagina.PEDIR_SENHA -> PedirSenha(sistema, estado, voltar)
+                Pagina.ESQUECI -> Esqueci(sistema, estado, voltar)
+                Pagina.HISTORICO -> Historico(sistema, voltar)
             }
         }
     }

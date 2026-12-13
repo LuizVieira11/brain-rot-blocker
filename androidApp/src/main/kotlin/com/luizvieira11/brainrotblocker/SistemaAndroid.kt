@@ -2,6 +2,8 @@ package com.luizvieira11.brainrotblocker
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,20 +11,29 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.format.DateFormat
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.EstadoSenha
+import com.luizvieira11.brainrotblocker.regras.TipoEvento
+import com.luizvieira11.brainrotblocker.regras.concluirEsqueci
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.TextoPausa
 import com.luizvieira11.brainrotblocker.regras.servicoLigado
 import com.luizvieira11.brainrotblocker.ui.Permissoes
 import com.luizvieira11.brainrotblocker.ui.Sistema
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal class SistemaAndroid(
     private val activity: ComponentActivity,
@@ -101,6 +112,50 @@ internal class SistemaAndroid(
     override fun lerSaude() = preferencias.lerSaude()
     override fun tempoAtual() = preferencias.tempoAtual()
     override fun salvarTempo(tempo: EstadoTempo) = preferencias.salvar(tempo)
+
+    // RN-44: sem gravar; quem grava a remoção e avisa é o serviço.
+    override fun lerSenha() = concluirEsqueci(preferencias.lerSenha(), preferencias.tempoAtual().tma)
+
+    override fun salvarSenha(senha: EstadoSenha) {
+        // As esperas são medidas em TMA: gravá-lo junto evita que um reinício as estique (RN-43, RN-44).
+        preferencias.salvar(preferencias.tempoAtual())
+        preferencias.salvarSenha(senha)
+    }
+
+    override suspend fun criarSenha(senha: String) = medir { SenhaHasher.criar(senha) }
+    override suspend fun confereSenha(senha: String, estado: EstadoSenha) = medir { SenhaHasher.confere(senha, estado) }
+
+    /** RN-40: fora da thread principal. No debug, só o tempo vai para o log. */
+    private suspend fun <T> medir(calculo: () -> T): T = withContext(Dispatchers.Default) {
+        val inicio = SystemClock.elapsedRealtime()
+        calculo().also {
+            if (BuildConfig.DEBUG) Log.d("BrainRotBlocker", "pbkdf2=${SystemClock.elapsedRealtime() - inicio}ms")
+        }
+    }
+
+    override fun lerHistorico() = preferencias.lerHistorico()
+    override fun registrar(tipo: TipoEvento) = preferencias.registrar(tipo)
+
+    private val politicas get() = activity.getSystemService(DevicePolicyManager::class.java)
+    private val admin get() = ComponentName(activity, AdminReceiver::class.java)
+
+    override fun adminAtivo() = politicas.isAdminActive(admin)
+
+    override fun ativarAdmin() {
+        abrir(
+            Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, activity.getString(R.string.admin_explicacao)),
+        )
+    }
+
+    override fun desativarAdmin() = politicas.removeActiveAdmin(admin)
+
+    override fun dataHora(epochMs: Long): String {
+        val locale = activity.resources.configuration.locales[0]
+        val padrao = DateFormat.getBestDateTimePattern(locale, if (hora24) "ddMMyyyyHHmm" else "ddMMyyyyhhmma")
+        return SimpleDateFormat(padrao, locale).format(Date(epochMs))
+    }
 
     override fun agoraEpochMs() = System.currentTimeMillis()
     override fun offsetFusoMin(epochMs: Long) = TimeZone.getDefault().getOffset(epochMs) / 60_000

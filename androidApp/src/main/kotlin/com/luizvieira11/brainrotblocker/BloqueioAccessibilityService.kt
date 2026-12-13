@@ -2,6 +2,7 @@ package com.luizvieira11.brainrotblocker
 
 import android.accessibilityservice.AccessibilityService
 import android.app.ActivityManager
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -50,6 +51,11 @@ import com.luizvieira11.brainrotblocker.regras.INTERVALO_MINIMO_ACAO_MS
 import com.luizvieira11.brainrotblocker.regras.JANELA_EVENTOS_MS
 import com.luizvieira11.brainrotblocker.regras.Modo
 import com.luizvieira11.brainrotblocker.regras.Recurso
+import com.luizvieira11.brainrotblocker.regras.TipoEvento
+import com.luizvieira11.brainrotblocker.regras.concluirEsqueci
+import com.luizvieira11.brainrotblocker.regras.esqueciRestanteMs
+import com.luizvieira11.brainrotblocker.regras.temSenha
+import com.luizvieira11.brainrotblocker.regras.textoSenhaRemovida
 import com.luizvieira11.brainrotblocker.regras.amostrar
 import com.luizvieira11.brainrotblocker.regras.atrasoLeitura
 import com.luizvieira11.brainrotblocker.regras.avisoUmMinuto
@@ -92,11 +98,15 @@ class BloqueioAccessibilityService : AccessibilityService() {
     // Tempo (RN-22 a RN-31). Só a thread principal.
     private lateinit var preferencias: Preferencias
     private var tempo = EstadoTempo()
-    private var temSenha = false
     private var baseParedeMs = 0L
     private var amostraMs: Long? = null
     private var leituraEmAlvo = false
     private var ouvindoRelogio = false
+
+    // RN-44. O ouvinte fica num campo (referência fraca no Android).
+    private val alarmes by lazy { getSystemService(AlarmManager::class.java) }
+    private val aoMudarSenha = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> conferirEsqueci() }
+    private val fimEsqueci = AlarmManager.OnAlarmListener { conferirEsqueci() }
 
     // RN-13. Escrita só na thread principal; a `leitor` lê.
     @Volatile
@@ -144,13 +154,13 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         exportando = exportaArvore(BuildConfig.DEBUG, File(filesDir, "exportar_arvore").exists())
-        // shortcut: até a senha existir (Etapa 8), a chave de debug a simula.
-        temSenha = BuildConfig.DEBUG && File(filesDir, "simular_senha").exists()
         simularQuebra = BuildConfig.DEBUG && File(filesDir, "simular_quebra").exists()
 
         preferencias = Preferencias(this)
         aplicarConfig()
         preferencias.ouvirConfig(aoMudarConfig)
+        preferencias.registrar(TipoEvento.ACESSIBILIDADE_RELIGADA)
+        preferencias.ouvirSenha(aoMudarSenha)
         // shortcut: mudança de hora com o serviço desligado não é vista (RN-30).
         baseParedeMs = baseParede()
         saude = preferencias.lerSaude()
@@ -165,6 +175,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
         }
         ouvindoRelogio = true
         agendarTique()
+        conferirEsqueci()
         if (BuildConfig.DEBUG) {
             Log.d(ETIQUETA, "conectado modo=${config.modo} pausa=${pausaAtiva(tempo)} pausas=${tempo.pausasHoje}")
         }
@@ -212,6 +223,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
     /** RN-30. */
     private fun aoMudarRelogio(acao: String?) {
         atualizarRelogio()
+        val suspeitoAntes = tempo.suspeitoAteTma
         when (acao) {
             Intent.ACTION_TIME_CHANGED -> {
                 val base = baseParede()
@@ -221,7 +233,27 @@ class BloqueioAccessibilityService : AccessibilityService() {
             Intent.ACTION_TIMEZONE_CHANGED -> tempo = mudouFuso(tempo, automatico(Settings.Global.AUTO_TIME_ZONE))
         }
         preferencias.salvar(tempo)
+        if (tempo.suspeitoAteTma != suspeitoAntes) preferencias.registrar(TipoEvento.AJUSTE_HORA)
         if (BuildConfig.DEBUG) Log.d(ETIQUETA, "relogio=$acao suspeitoAte=${tempo.suspeitoAteTma}")
+    }
+
+    /** RN-44: remove a senha vencida e avisa, ou agenda o aviso. Alarme inexato, sem permissão (spec 3.4). */
+    // shortcut: o alarme vive no processo do serviço; com a Acessibilidade desligada não há aviso (a remoção vale
+    // pelo temSenha).
+    private fun conferirEsqueci() {
+        atualizarRelogio()
+        val senha = preferencias.lerSenha()
+        alarmes.cancel(fimEsqueci)
+        val restante = esqueciRestanteMs(senha, tempo.tma) ?: return
+        if (restante > 0) {
+            val quando = SystemClock.elapsedRealtime() + restante
+            alarmes.set(AlarmManager.ELAPSED_REALTIME, quando, "esqueci", fimEsqueci, handler)
+            return
+        }
+        preferencias.salvarSenha(concluirEsqueci(senha, tempo.tma))
+        escopo.launch {
+            notificarSenhaRemovida(this@BloqueioAccessibilityService, textoSenhaRemovida())
+        }
     }
 
     private fun automatico(chave: String): Boolean = Settings.Global.getInt(contentResolver, chave, 1) == 1
@@ -399,7 +431,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
             if (BuildConfig.DEBUG) Log.d(ETIQUETA, "aviso=1min")
             escopo.launch { mostrarMensagem(textoAvisoUmMinuto()) }
         }
-        val agindo = vigente(config, tempo, temSenha, epoch, offset)
+        val agindo = vigente(config, tempo, temSenha(preferencias.lerSenha(), tempo.tma), epoch, offset)
         if (BuildConfig.DEBUG) {
             Log.d(ETIQUETA, "tempo contavel=$contavel consumo=${tempo.consumoMs / 1000}s offset=$offset vigente=$agindo")
         }
@@ -503,7 +535,12 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         destruido = true
-        if (::preferencias.isInitialized) preferencias.deixarDeOuvirConfig(aoMudarConfig)
+        if (::preferencias.isInitialized) {
+            preferencias.registrar(TipoEvento.ACESSIBILIDADE_DESLIGADA)
+            preferencias.deixarDeOuvirConfig(aoMudarConfig)
+            preferencias.deixarDeOuvirSenha(aoMudarSenha)
+            alarmes.cancel(fimEsqueci)
+        }
         if (ouvindoRelogio) unregisterReceiver(relogio)
         ouvindoRelogio = false
         leitor.quit()

@@ -12,7 +12,7 @@ No PC, com o celular no cabo e a depuração USB ligada, em um PowerShell aberto
 $env:Path += ";$env:LOCALAPPDATA\Android\Sdk\platform-tools"
 $app = "com.luizvieira11.brainrotblocker"
 function Add-Chave($nome) { adb shell run-as $app touch files/$nome }
-function Remove-Chaves { adb shell run-as $app rm -f files/exportar_arvore files/simular_senha files/simular_quebra }
+function Remove-Chaves { adb shell run-as $app rm -f files/exportar_arvore files/simular_quebra }
 function Clear-Tempo { adb shell run-as $app rm -f shared_prefs/tempo.xml }
 
 adb devices
@@ -97,7 +97,7 @@ Voltar para "Sempre". São 3 pausas por dia.
 
 ### Relógio adulterado (deixe por último)
 
-`Add-Chave simular_senha`, desligar e ligar, com o bloqueio em "Em horários" e fora da faixa.
+Com uma senha de controle definida e o bloqueio em "Em horários", fora da faixa.
 
 - [ ] Mudar a hora ou o fuso à mão: o bloqueio passa a valer mesmo fora da faixa, e o log mostra `suspeitoAte=` com um número.
 
@@ -112,6 +112,23 @@ Bloqueio em "Sempre".
 - [ ] Um Reel aberto por uma conversa toca, e passar volta à conversa.
 - [ ] Com "Explorar" em "Só busca", a lupa abre a busca; em "Bloquear tudo", volta ao feed.
 - [ ] Com o Feed "Para você" ligado, o feed vai para "Seguindo".
+
+## D. Senha, administrador e histórico (Etapa 8)
+
+Para anotar o tempo do hash, o log precisa estar gravando. Use uma senha que você não use em outro lugar.
+
+- [ ] Com o autofill do Google ativo, definir, trocar e digitar a senha: nenhuma sugestão, preenchimento ou "Salvar senha".
+- [ ] No log, anotar `pbkdf2=____ms` (acima de 1000 ms, avisar).
+- [ ] Ligar uma chave salva sem pedir senha; desligar uma chave ou pausar pede a senha.
+- [ ] Sair do app e voltar: a próxima mudança pede a senha de novo.
+- [ ] Errar 6 vezes: espera de 1 min e depois de 2 min. Reiniciar durante a espera: ela continua.
+- [ ] "Esqueci a senha" > "Começar a espera": contagem de 48 h; "Cancelar espera" funciona.
+- [ ] Ajustes > Histórico pede a senha e mostra os eventos.
+- [ ] Ligar "Dificultar desinstalação" e tocar "Desinstalar" no app info e pelo ícone: não desinstala sem desativar o administrador antes.
+- [ ] Com o administrador ativo, anotar se "Limpar dados" e "Forçar parada" ficam desabilitados: ______
+- [ ] Desativar o administrador nas Configurações: aparece o aviso sobre quem guarda a senha.
+- [ ] TalkBack anuncia a contagem de espera; fonte a 200% e tema escuro sem cortes.
+- [ ] No fim, remover a senha e desativar o administrador.
 
 ## Ao terminar
 

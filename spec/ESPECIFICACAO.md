@@ -357,6 +357,7 @@ Acao = NENHUMA | VOLTAR(alvo) | INICIO(alvo) | CLICAR(no, alvo)
 ### 6.2 Persistência
 - `SharedPreferences` privadas do app (já no Android, sem dependência). Cada campo em uma chave; faixas e lista pessoal serializadas por funções puras em `commonMain` (formato texto simples, com teste de ida e volta).
 - `android:allowBackup="false"`.
+- `android:dataExtractionRules` exclui as preferências do backup e da transferência entre aparelhos (Android 12+).
 - Sem banco de dados.
 
 ### 6.3 Permissões e componentes (androidApp)
@@ -380,14 +381,15 @@ Acao = NENHUMA | VOLTAR(alvo) | INICIO(alvo) | CLICAR(no, alvo)
 - `deteccao/`: `NoTela`, `Tela`, assinaturas por app (dados), `classificar(raiz): Tela`, máquina de estados de um vídeo por vez, `SaudeDeteccao`.
 - `regras/`: `ConfigBloqueio`, `faixaVale(...)`, `dataLocal(epoch, offset)` (aritmética própria, sem biblioteca de datas), `atualizarTma`, `registrarConsumo`, `decidir(config, estadoTempo, estadoSites, temSenha, pacote, navegadores, tela, agora): Acao`, regras de senha (tentativas, esperas, esqueci) sem a criptografia, contagem de itens.
 - `sites/`: catálogo de provedores, `estadoDnsPrivado(...)`, parser de pacote DNS e montagem de resposta NXDOMAIN/SERVFAIL (puro, sobre `ByteArray`), cache por TTL.
+- `shared/androidMain`: `SenhaHasher` (`SecretKeyFactory`, só `javax.crypto` e `java.*`, sem `android.*`), testado em `testAndroidHostTest`.
 - `ui/`: telas Compose, estado e ViewModel. Recebe do Android uma interface pequena `Sistema` (abrir telas de configuração, estado do serviço, verificar DNS, hash de senha, ligar VPN), implementada em `androidApp`.
 - Strings em `composeResources/values/strings.xml` (inglês, padrão) e `composeResources/values-pt/strings.xml` (pt-BR), para valer a RN-60: idioma `pt*` usa pt-BR; qualquer outro cai no inglês.
 
 **`androidApp`** (casca fina):
 - `BloqueioAccessibilityService`: converte `AccessibilityNodeInfo` → `NoTela`, chama `classificar`/`decidir`, executa a `Acao`, mostra a mensagem `TYPE_ACCESSIBILITY_OVERLAY`, amostra o tempo, escuta mudança de hora, fuso, tela e rede.
 - `DnsVpnService`: interface TUN, laço de pacotes, socket DoT protegido (`protect()`), usando as funções puras de `sites/`.
-- `AdminReceiver`, `BootReceiver`, `Preferencias` (SharedPreferences), `SenhaHasher` (`SecretKeyFactory`).
-- Testes de instrumentação só onde não há alternativa (ex.: hash no aparelho).
+- `AdminReceiver`, `BootReceiver`, `Preferencias` (SharedPreferences).
+- Testes de instrumentação só onde não há alternativa.
 
 ### 6.5 Dependências novas
 **Nenhuma proposta.** Alternativas avaliadas e recusadas: DataStore (SharedPreferences basta), kotlinx-datetime (aritmética de data com offset é pequena e testável), kotlinx-serialization (poucos campos), biblioteca de navegação (estado simples), biblioteca de DNS (o parser necessário é pequeno). Se a Etapa 10 mostrar que o parser DNS ou o TLS ficaram grandes demais, a inclusão de uma biblioteca volta como pedido de aprovação.

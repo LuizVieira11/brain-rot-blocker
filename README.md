@@ -35,7 +35,7 @@ No Instagram, um vídeo que alguém mandou no Direct (ou que você abriu do feed
 - [x] Bloqueio de TikTok, YouTube e Instagram
 - [x] Horários, limite diário e pausa
 - [x] Telas, ajustes, tema claro e escuro, português e inglês
-- [ ] Teste completo em aparelho físico das telas e dos horários
+- [x] Testado em aparelho físico
 - [ ] Senha de controle (definida por um conhecido) e histórico
 - [ ] Bloqueio de sites adultos e maliciosos (DNS Privado ou VPN local de DNS)
 

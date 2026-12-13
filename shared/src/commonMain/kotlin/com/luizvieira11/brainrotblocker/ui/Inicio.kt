@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -57,6 +58,9 @@ import com.luizvieira11.brainrotblocker.regras.DURACOES_PAUSA_MIN
 import com.luizvieira11.brainrotblocker.regras.EstadoGeral
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.MINUTO_MS
+import com.luizvieira11.brainrotblocker.regras.Operacao
+import com.luizvieira11.brainrotblocker.regras.TipoEvento
+import com.luizvieira11.brainrotblocker.regras.temSenha
 import com.luizvieira11.brainrotblocker.regras.Modo
 import com.luizvieira11.brainrotblocker.regras.Problema
 import com.luizvieira11.brainrotblocker.regras.Recurso
@@ -88,6 +92,7 @@ private data class Painel(
     val problemas: List<Problema>,
     val agoraEpochMs: Long,
     val offsetFusoMin: Int,
+    val temSenha: Boolean,
 )
 
 private fun lerPainel(sistema: Sistema): Painel {
@@ -95,12 +100,14 @@ private fun lerPainel(sistema: Sistema): Painel {
     val permissoes = sistema.permissoes()
     val quebrados = appsQuebrados(config.recursos, sistema.lerSaude(), sistema::versaoInstalada)
     val agora = sistema.agoraEpochMs()
+    val tempo = sistema.tempoAtual()
     return Painel(
         config,
-        sistema.tempoAtual(),
+        tempo,
         problemas(permissoes.acessibilidade, quebrados, !permissoes.bateriaLiberada),
         agora,
         sistema.offsetFusoMin(agora),
+        temSenha(sistema.lerSenha(), tempo.tma),
     )
 }
 
@@ -138,7 +145,6 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
         // Ler, alterar e gravar sem suspender.
         val novo = pausar(sistema.tempoAtual(), minutos, dataLocal(agora, offset).dia) ?: return
         sistema.salvarTempo(novo)
-        folhaAberta = false
         volta++
         val fim = fimDaPausaEpoch(novo, agora) ?: return
         val h24 = sistema.hora24
@@ -154,6 +160,30 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
         sistema.cancelarPausa()
         volta++
         escopo.launch { avisos.showSnackbar(getString(Res.string.pausa_encerrada)) }
+    }
+
+    // A pausa pedida passou pela senha.
+    LaunchedEffect(estado.pausaLiberada) {
+        if (estado.pausaLiberada) {
+            estado.pausaLiberada = false
+            pausarPor(estado.minutosPausa)
+        }
+    }
+
+    // RN-32 e RN-46: o histórico não repete a mesma queda.
+    val semAcessibilidade = Problema.Acessibilidade in painel.problemas
+    LaunchedEffect(semAcessibilidade) {
+        if (semAcessibilidade) sistema.registrar(TipoEvento.ACESSIBILIDADE_DESLIGADA)
+    }
+
+    // RN-45: oferecido depois de criar a senha.
+    var ofertaAdmin by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(estado.senhaCriada) {
+        if (estado.senhaCriada) {
+            estado.senhaCriada = false
+            ofertaAdmin = !sistema.adminAtivo()
+            escopo.launch { avisos.showSnackbar(getString(Res.string.senha_definida)) }
+        }
     }
 
     Scaffold(
@@ -186,7 +216,7 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
                 estado,
                 painel,
                 aoPausar = { folhaAberta = true },
-                aoRetomar = ::retomarAgora,
+                aoRetomar = { estado.pedir(Operacao.RETOMAR, sistema, ::retomarAgora) },
             )
             if (config.recursos.isNotEmpty()) {
                 Text(
@@ -202,8 +232,36 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
     if (folhaAberta) {
         val restantes = pausasRestantes(painel.tempo, dataLocal(painel.agoraEpochMs, painel.offsetFusoMin).dia)
         ModalBottomSheet(onDismissRequest = { folhaAberta = false }, shape = MaterialTheme.shapes.large) {
-            FolhaPausa(restantes, ::pausarPor)
+            FolhaPausa(restantes) { minutos ->
+                folhaAberta = false
+                estado.minutosPausa = minutos
+                estado.pedir(Operacao.PAUSAR, sistema) { pausarPor(minutos) }
+            }
         }
+    }
+
+    if (ofertaAdmin) {
+        AlertDialog(
+            onDismissRequest = { ofertaAdmin = false },
+            title = { Text(stringResource(Res.string.admin_oferta_titulo)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.dificultar_texto))
+                    Text(stringResource(Res.string.admin_nada_mais))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        ofertaAdmin = false
+                        estado.pedir(Operacao.LIGAR_ADMIN, sistema, sistema::ativarAdmin)
+                    },
+                ) { Text(stringResource(Res.string.ativar)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { ofertaAdmin = false }) { Text(stringResource(Res.string.agora_nao)) }
+            },
+        )
     }
 }
 
@@ -247,14 +305,17 @@ private fun Avisos(sistema: Sistema, estado: EstadoApp, painel: Painel, aoMudar:
                     stringResource(Res.string.desbloquear_app, nome),
                     {
                         // RN-16: só as chaves deste app, sem senha.
-                        val recursos = desbloquear(
-                            painel.config.recursos,
-                            sistema.lerSaude(),
-                            sistema::versaoInstalada,
-                            problema.app,
-                        )
-                        sistema.salvarConfig(painel.config.copy(recursos = recursos))
-                        aoMudar()
+                        estado.pedir(Operacao.DESBLOQUEAR_QUEBRADO, sistema) {
+                            val recursos = desbloquear(
+                                painel.config.recursos,
+                                sistema.lerSaude(),
+                                sistema::versaoInstalada,
+                                problema.app,
+                            )
+                            sistema.salvarConfig(painel.config.copy(recursos = recursos))
+                            sistema.registrar(TipoEvento.DESBLOQUEIO_QUEBRADA)
+                            aoMudar()
+                        }
                     },
                 )
             }
@@ -378,7 +439,7 @@ private fun CartaoBloqueio(sistema: Sistema, painel: Painel, aoEditar: () -> Uni
     val usados = (consumoHoje(painel.tempo, local.dia) / MINUTO_MS).toInt()
     // RN-62: sem Acessibilidade o bloqueio de apps está inativo.
     val ativo = Problema.Acessibilidade !in painel.problemas &&
-        vigente(config, painel.tempo, temSenha = false, painel.agoraEpochMs, painel.offsetFusoMin)
+        vigente(config, painel.tempo, painel.temSenha, painel.agoraEpochMs, painel.offsetFusoMin)
 
     Grupo {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

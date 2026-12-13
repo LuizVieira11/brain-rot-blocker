@@ -15,6 +15,7 @@ private const val CANAL_PAUSA = "pausa"
 
 /** Fora do intervalo de `AppAlvo.ordinal`, usado pelos avisos da RN-13. */
 private const val ID_PAUSA = 100
+private const val ID_SENHA = 101
 
 private fun abrirApp(context: Context): PendingIntent = PendingIntent.getActivity(
     context,
@@ -59,13 +60,19 @@ internal fun cancelarNotificacaoPausa(context: Context) {
 }
 
 /** RN-13. Sem a permissão, o Android descarta em silêncio. Uma por app. */
-internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNotificacao) {
+internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNotificacao) =
+    avisar(context, app.ordinal, textos)
+
+/** RN-44. */
+internal fun notificarSenhaRemovida(context: Context, textos: TextoNotificacao) = avisar(context, ID_SENHA, textos)
+
+private fun avisar(context: Context, id: Int, textos: TextoNotificacao) {
     val gerente = context.getSystemService(NotificationManager::class.java)
     gerente.createNotificationChannel(
         NotificationChannel(CANAL_AVISOS, textos.canal, NotificationManager.IMPORTANCE_DEFAULT),
     )
     gerente.notify(
-        app.ordinal,
+        id,
         Notification.Builder(context, CANAL_AVISOS)
             .setSmallIcon(R.drawable.ic_notificacao)
             .setContentTitle(textos.titulo)

@@ -10,9 +10,9 @@ import com.luizvieira11.brainrotblocker.regras.contarItens
 import com.luizvieira11.brainrotblocker.regras.faixasValidas
 import com.luizvieira11.brainrotblocker.regras.preSelecao
 
-enum class Pagina { BOAS_VINDAS, PERMISSOES, DIVULGACAO, PRONTO, O_QUE, QUANDO, INICIO, AJUSTES }
+enum class Pagina { BOAS_VINDAS, PERMISSOES, DIVULGACAO, PRONTO, O_QUE, QUANDO, INICIO, AJUSTES, SENHA, PEDIR_SENHA, ESQUECI, HISTORICO }
 
-/** Navegação por estado (spec 4). [origem]: para onde a divulgação devolve. */
+/** Navegação por estado (spec 4). [origem]: para onde a divulgação e o pedido de senha devolvem. */
 data class Fluxo(
     val pagina: Pagina,
     val primeiroUso: Boolean,
@@ -25,7 +25,9 @@ data class Fluxo(
         Pagina.PERMISSOES -> copy(pagina = Pagina.PRONTO)
         Pagina.PRONTO -> copy(pagina = Pagina.O_QUE)
         Pagina.O_QUE -> copy(pagina = Pagina.QUANDO)
-        Pagina.QUANDO -> copy(pagina = Pagina.INICIO, primeiroUso = false)
+        // Spec 4.1, passo 7: a senha é opcional e só aparece no primeiro uso.
+        Pagina.QUANDO -> copy(pagina = if (primeiroUso) Pagina.SENHA else Pagina.INICIO)
+        Pagina.SENHA -> copy(pagina = Pagina.INICIO, primeiroUso = false)
         else -> this
     }
 
@@ -46,9 +48,22 @@ data class Fluxo(
             Pagina.O_QUE -> if (primeiroUso) Pagina.PRONTO else Pagina.INICIO
             Pagina.QUANDO -> Pagina.O_QUE
             Pagina.AJUSTES -> Pagina.INICIO
+            Pagina.SENHA -> if (primeiroUso) Pagina.QUANDO else Pagina.AJUSTES
+            Pagina.PEDIR_SENHA -> origem
+            Pagina.ESQUECI -> Pagina.PEDIR_SENHA
+            Pagina.HISTORICO -> Pagina.AJUSTES
         }
         return copy(pagina = anterior)
     }
+
+    fun abrirSenha(): Fluxo = copy(pagina = Pagina.SENHA)
+
+    /** RN-41: [origem] é a tela que pediu a senha. */
+    fun abrirPedido(): Fluxo = copy(pagina = Pagina.PEDIR_SENHA, origem = pagina)
+
+    fun abrirEsqueci(): Fluxo = copy(pagina = Pagina.ESQUECI)
+
+    fun abrirHistorico(): Fluxo = copy(pagina = Pagina.HISTORICO)
 
     fun editar(): Fluxo = copy(pagina = Pagina.O_QUE)
 

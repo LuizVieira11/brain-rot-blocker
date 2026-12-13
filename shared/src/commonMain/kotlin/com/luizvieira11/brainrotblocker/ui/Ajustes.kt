@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -11,19 +13,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import brainrotblocker.shared.generated.resources.*
+import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.Tema
+import com.luizvieira11.brainrotblocker.regras.temSenha
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** DESIGN 5.9: nesta etapa, só Permissões, Aparência e Sobre. */
+/** DESIGN 5.9. "Proteção de sites" entra na Etapa 9. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Ajustes(sistema: Sistema, estado: EstadoApp, tema: Tema, aoVoltar: () -> Unit, aoEscolherTema: (Tema) -> Unit) {
@@ -31,6 +43,9 @@ fun Ajustes(sistema: Sistema, estado: EstadoApp, tema: Tema, aoVoltar: () -> Uni
     val ativa = stringResource(Res.string.ativa)
     val desligada = stringResource(Res.string.desligada)
     Estrutura(stringResource(Res.string.ajustes), aoVoltar) {
+        Secao(Res.string.protecao)
+        Protecao(sistema, estado)
+
         Secao(Res.string.permissoes)
         Grupo {
             LinhaPermissao(
@@ -108,6 +123,70 @@ fun Ajustes(sistema: Sistema, estado: EstadoApp, tema: Tema, aoVoltar: () -> Uni
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+        }
+    }
+}
+
+/** RN-41, RN-45 e RN-46. */
+@Composable
+private fun Protecao(sistema: Sistema, estado: EstadoApp) {
+    fun senhaDefinida() = temSenha(sistema.lerSenha(), sistema.tempoAtual().tma)
+    var definida by remember { mutableStateOf(senhaDefinida()) }
+    // Relido a cada segundo: muda nas telas do sistema, e a remoção pelo app demora a valer.
+    val tique = cadaSegundo()
+    val admin = remember(tique) { estado.adminLigado(sistema) }
+    LifecycleResumeEffect(sistema) {
+        definida = senhaDefinida()
+        onPauseOrDispose {}
+    }
+    Grupo {
+        LinhaPermissao(
+            Res.drawable.ic_shield_lock,
+            stringResource(Res.string.senha_controle),
+            ativa = false,
+            valor = stringResource(if (definida) Res.string.definida else Res.string.nao_definida),
+            aoTocar = { estado.pedir(Operacao.SENHA, sistema) { estado.fluxo = estado.fluxo.abrirSenha() } },
+        )
+        Divisor()
+        // Sem senha, desligar não pede nada; ligar só com senha.
+        val habilitado = definida || admin
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(value = admin, enabled = habilitado, role = Role.Switch) {
+                    if (admin) {
+                        estado.pedir(Operacao.DESLIGAR_ADMIN, sistema) { estado.desligarAdmin(sistema) }
+                    } else {
+                        estado.pedir(Operacao.LIGAR_ADMIN, sistema, sistema::ativarAdmin)
+                    }
+                }
+                .heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                painterResource(Res.drawable.ic_admin_panel_settings),
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.dificultar_desinstalacao), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(if (habilitado) Res.string.dificultar_texto else Res.string.defina_senha_primeiro),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Switch(checked = admin, onCheckedChange = null, enabled = habilitado)
+        }
+        if (definida) {
+            Divisor()
+            LinhaPermissao(
+                Res.drawable.ic_history,
+                stringResource(Res.string.historico),
+                ativa = false,
+                valor = "",
+                aoTocar = { estado.pedir(Operacao.HISTORICO, sistema) { estado.fluxo = estado.fluxo.abrirHistorico() } },
+            )
         }
     }
 }

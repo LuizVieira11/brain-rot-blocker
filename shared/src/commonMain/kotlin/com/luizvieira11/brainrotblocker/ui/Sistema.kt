@@ -3,13 +3,16 @@ package com.luizvieira11.brainrotblocker.ui
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.EstadoSenha
+import com.luizvieira11.brainrotblocker.regras.Evento
+import com.luizvieira11.brainrotblocker.regras.TipoEvento
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.TextoPausa
 
 data class Permissoes(val acessibilidade: Boolean, val bateriaLiberada: Boolean, val notificacoes: Boolean)
 
-/** Spec 6.4: o que as telas precisam do Android. Tudo na thread principal. */
+/** Spec 6.4: o que as telas precisam do Android. Tudo na thread principal, exceto as `suspend`. */
 interface Sistema {
     /** Android 13+: há permissão de notificação e idioma por app. */
     val android13: Boolean
@@ -44,4 +47,21 @@ interface Sistema {
     fun cancelarPausa()
 
     fun ajustarBarras(topoEscuro: Boolean, baixoEscuro: Boolean)
+
+    /** Já sem a senha se a espera de 48 h venceu (RN-44). */
+    fun lerSenha(): EstadoSenha
+    fun salvarSenha(senha: EstadoSenha)
+
+    /** PBKDF2 fora da thread principal (RN-40). */
+    suspend fun criarSenha(senha: String): EstadoSenha
+    suspend fun confereSenha(senha: String, estado: EstadoSenha): Boolean
+
+    fun lerHistorico(): List<Evento>
+    fun registrar(tipo: TipoEvento)
+
+    fun adminAtivo(): Boolean
+    fun ativarAdmin()
+    fun desativarAdmin()
+
+    fun dataHora(epochMs: Long): String
 }

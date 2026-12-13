@@ -1,0 +1,152 @@
+package com.luizvieira11.brainrotblocker.ui
+
+import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
+import com.luizvieira11.brainrotblocker.deteccao.Saude
+import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.EstadoSenha
+import com.luizvieira11.brainrotblocker.regras.EstadoTempo
+import com.luizvieira11.brainrotblocker.regras.Evento
+import com.luizvieira11.brainrotblocker.regras.Operacao
+import com.luizvieira11.brainrotblocker.regras.Recurso
+import com.luizvieira11.brainrotblocker.regras.Tema
+import com.luizvieira11.brainrotblocker.regras.TextoPausa
+import com.luizvieira11.brainrotblocker.regras.TipoEvento
+import com.luizvieira11.brainrotblocker.regras.alternar
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private class SistemaFalso(var senha: EstadoSenha) : Sistema {
+    var config: ConfigBloqueio? = ConfigBloqueio(setOf(Recurso.YT_SHORTS))
+    var adminDesativado = false
+    var ativo = false
+
+    override fun lerSenha() = senha
+    override fun salvarSenha(senha: EstadoSenha) {
+        this.senha = senha
+    }
+    override fun lerConfig() = config
+    override fun salvarConfig(config: ConfigBloqueio) {
+        this.config = config
+    }
+    override fun tempoAtual() = EstadoTempo(tma = 1_000)
+    override fun desativarAdmin() {
+        adminDesativado = true
+    }
+    override fun versaoInstalada(app: AppAlvo): Long? = null
+
+    override val android13 = false
+    override val versaoApp = ""
+    override val hora24 = true
+    override fun permissoes() = Permissoes(true, true, true)
+    override fun abrirAcessibilidade() = true
+    override fun abrirBateria() = Unit
+    override fun pedirNotificacoes() = Unit
+    override fun abrirIdioma() = Unit
+    override fun lerTema() = Tema.SISTEMA
+    override fun salvarTema(tema: Tema) = Unit
+    override fun lerSaude() = emptyMap<AppAlvo, Saude>()
+    override fun salvarTempo(tempo: EstadoTempo) = Unit
+    override fun agoraEpochMs() = 0L
+    override fun offsetFusoMin(epochMs: Long) = 0
+    override fun mostrarPausa(textos: TextoPausa, fimEpochMs: Long) = Unit
+    override fun cancelarPausa() = Unit
+    override fun ajustarBarras(topoEscuro: Boolean, baixoEscuro: Boolean) = Unit
+    override suspend fun criarSenha(senha: String) = EstadoSenha()
+    override suspend fun confereSenha(senha: String, estado: EstadoSenha) = false
+    override fun lerHistorico() = emptyList<Evento>()
+    override fun registrar(tipo: TipoEvento) = Unit
+    override fun adminAtivo() = ativo
+    override fun ativarAdmin() = Unit
+    override fun dataHora(epochMs: Long) = ""
+}
+
+class EstadoAppSenhaTest {
+
+    private val sistema = SistemaFalso(EstadoSenha(hash = "h", sal = "s"))
+    private val estado = EstadoApp(primeiroUso = false)
+
+    private fun editar(recurso: Recurso) {
+        estado.comecarEdicao(sistema)
+        estado.fluxo = estado.fluxo.avancar()
+        estado.mudar(estado.rascunho.alternar(recurso))
+        estado.salvar(sistema)
+    }
+
+    @Test
+    fun `RN-41 salvar ligando uma chave nao pede senha`() {
+        editar(Recurso.IG_REELS)
+        assertEquals(Pagina.INICIO, estado.fluxo.pagina)
+        assertEquals(setOf(Recurso.YT_SHORTS, Recurso.IG_REELS), sistema.config?.recursos)
+    }
+
+    @Test
+    fun `RN-41 salvar desligando uma chave so grava depois da senha`() {
+        editar(Recurso.YT_SHORTS)
+        assertEquals(Pagina.PEDIR_SENHA, estado.fluxo.pagina)
+        assertEquals(Operacao.SALVAR_BLOQUEIO, estado.pendente)
+        assertEquals(setOf(Recurso.YT_SHORTS), sistema.config?.recursos)
+
+        estado.concluirPedido(sistema, 1_000)
+        assertEquals(emptySet(), sistema.config?.recursos)
+        assertEquals(Pagina.INICIO, estado.fluxo.pagina)
+        assertNull(estado.pendente)
+    }
+
+    @Test
+    fun `RN-27 RN-42 pausar pede senha, e com a sessao liberada executa direto`() {
+        var feito = 0
+        estado.pedir(Operacao.PAUSAR, sistema) { feito++ }
+        assertEquals(0, feito)
+        estado.concluirPedido(sistema, 1_000)
+        assertTrue(estado.pausaLiberada)
+        estado.pedir(Operacao.PAUSAR, sistema) { feito++ }
+        assertEquals(1, feito)
+        estado.aoSairDoApp()
+        estado.pedir(Operacao.PAUSAR, sistema) { feito++ }
+        assertEquals(1, feito)
+    }
+
+    @Test
+    fun `RN-41 RN-46 cada pedido segue para o seu destino`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        estado.pedir(Operacao.DESLIGAR_ADMIN, sistema) {}
+        assertFalse(sistema.adminDesativado)
+        estado.concluirPedido(sistema, 1_000)
+        assertTrue(sistema.adminDesativado)
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+
+        listOf(Operacao.SENHA to Pagina.SENHA, Operacao.HISTORICO to Pagina.HISTORICO).forEach { (op, pagina) ->
+            estado.aoSairDoApp()
+            estado.fluxo = fluxoInicial(primeiroUso = false).abrirAjustes()
+            estado.pedir(op, sistema) {}
+            estado.concluirPedido(sistema, 1_000)
+            assertEquals(pagina, estado.fluxo.pagina)
+        }
+    }
+
+    @Test
+    fun `RN-42 RN-46 sair do app no historico volta aos ajustes`() {
+        estado.fluxo = estado.fluxo.abrirAjustes().abrirHistorico()
+        estado.aoSairDoApp()
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+    }
+
+    @Test
+    fun `RN-45 desligar pela senha ja conta como desligado antes de o Android confirmar`() {
+        sistema.ativo = true
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        estado.pedir(Operacao.DESLIGAR_ADMIN, sistema) {}
+        estado.concluirPedido(sistema, 1_000)
+        assertTrue(sistema.adminDesativado)
+        // A remocao e assincrona: o sistema falso, como o Android, ainda responde ativo.
+        assertFalse(estado.adminLigado(sistema))
+        sistema.ativo = false
+        assertFalse(estado.adminLigado(sistema))
+        // Religado depois, no app ou nas Configuracoes: volta a aparecer ligado.
+        sistema.ativo = true
+        assertTrue(estado.adminLigado(sistema))
+    }
+}

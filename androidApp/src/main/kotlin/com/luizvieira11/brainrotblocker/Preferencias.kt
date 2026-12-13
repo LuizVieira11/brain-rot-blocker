@@ -9,6 +9,13 @@ import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.deteccao.saudeDeMapa
 import com.luizvieira11.brainrotblocker.deteccao.saudeParaMapa
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.EstadoSenha
+import com.luizvieira11.brainrotblocker.regras.Evento
+import com.luizvieira11.brainrotblocker.regras.TipoEvento
+import com.luizvieira11.brainrotblocker.regras.estadoSenhaDeMapa
+import com.luizvieira11.brainrotblocker.regras.historicoDeTexto
+import com.luizvieira11.brainrotblocker.regras.historicoParaTexto
+import com.luizvieira11.brainrotblocker.regras.registrar
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.temaDeMapa
@@ -19,14 +26,42 @@ import com.luizvieira11.brainrotblocker.regras.estadoTempoDeMapa
 import com.luizvieira11.brainrotblocker.regras.paraMapa
 
 /**
- * Spec 6.2: SharedPreferences privadas. `config` só as telas gravam; `saude`, só o serviço. `tempo` os dois
- * gravam: sempre [tempoAtual], alterar e [salvar], na thread principal e sem suspensão no meio.
+ * Spec 6.2: SharedPreferences privadas. `config` só as telas gravam; `saude`, só o serviço. `tempo`, `senha` e
+ * `historico` têm mais de um escritor (telas, serviço e receiver): sempre ler, alterar e gravar na thread
+ * principal, sem suspensão no meio.
  */
 internal class Preferencias(context: Context) {
     private val resolver = context.contentResolver
     private val config = context.getSharedPreferences("config", Context.MODE_PRIVATE)
     private val tempo = context.getSharedPreferences("tempo", Context.MODE_PRIVATE)
     private val saude = context.getSharedPreferences("saude", Context.MODE_PRIVATE)
+
+    private val senha = context.getSharedPreferences("senha", Context.MODE_PRIVATE)
+    private val historico = context.getSharedPreferences("historico", Context.MODE_PRIVATE)
+
+    /** Como gravado: a remoção pelo "esqueci" (RN-44) é conferida por quem lê. */
+    fun lerSenha(): EstadoSenha =
+        estadoSenhaDeMapa(senha.all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap())
+
+    fun salvarSenha(estado: EstadoSenha) {
+        val edicao = senha.edit().clear()
+        estado.paraMapa().forEach { (chave, valor) -> edicao.putString(chave, valor) }
+        edicao.apply()
+    }
+
+    fun ouvirSenha(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        senha.registerOnSharedPreferenceChangeListener(ouvinte)
+
+    fun deixarDeOuvirSenha(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        senha.unregisterOnSharedPreferenceChangeListener(ouvinte)
+
+    fun lerHistorico(): List<Evento> = historicoDeTexto(historico.getString("eventos", null).orEmpty())
+
+    /** RN-46. */
+    fun registrar(tipo: TipoEvento, quandoEpochMs: Long = System.currentTimeMillis()) {
+        val lista = registrar(lerHistorico(), Evento(tipo, quandoEpochMs))
+        historico.edit().putString("eventos", historicoParaTexto(lista)).apply()
+    }
 
     /** Nulo: o primeiro uso ainda não foi concluído. */
     fun lerConfig(): ConfigBloqueio? =
