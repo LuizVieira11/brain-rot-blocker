@@ -1,8 +1,8 @@
-# Roteiro de teste no Motorola: Etapas 2 a 6
+# Roteiro de teste no Motorola: Etapas 6 e 7
 
-Vale para o APK debug gerado do commit `f8c07d5` em diante. Faça na ordem. Marque `[x]` o que passou; no que falhar, anote o que aconteceu e a hora, para achar no log.
+As partes A e B são o que nunca passou no seu aparelho. A parte C repete em versão curta o que você já aprovou em 13/12 (Etapas 2 a 5), porque o serviço mudou. Marque `[x]` o que passou; no que falhar, anote o que aconteceu e a hora.
 
-Aparelho: Motorola Edge 60 Pro  Android: 17  Instagram: 458.0.0.58.163  YouTube: 21.47.483  Bateria no início: 40%
+Data: ________  Aparelho: Motorola Edge 60 Pro (Android 17)  Instagram: ________  YouTube: ________  Bateria no início: ____%
 
 ## Antes de começar
 
@@ -12,137 +12,114 @@ No PC, com o celular no cabo e a depuração USB ligada, em um PowerShell aberto
 $env:Path += ";$env:LOCALAPPDATA\Android\Sdk\platform-tools"
 $app = "com.luizvieira11.brainrotblocker"
 function Add-Chave($nome) { adb shell run-as $app touch files/$nome }
-function Remove-Chaves { adb shell run-as $app rm -f files/exportar_arvore files/ig_explorar files/ig_explorar_tudo files/ig_para_voce files/modo_limite files/modo_horarios files/pausar_5 files/pausar_15 files/pausar_30 files/retomar files/simular_senha files/simular_quebra }
+function Remove-Chaves { adb shell run-as $app rm -f files/exportar_arvore files/simular_senha files/simular_quebra }
 function Clear-Tempo { adb shell run-as $app rm -f shared_prefs/tempo.xml }
 
 adb devices
 adb install -r androidApp\build\outputs\apk\debug\androidApp-debug.apk
 ```
 
-No celular: Configurações > Acessibilidade > BrainRotBlocker > ligar. O app ainda não tem telas; tudo é o serviço.
+`Add-Chave`, `Remove-Chaves` e `Clear-Tempo` só existem na janela em que o bloco foi colado. Se o emulador estiver ligado, desligue-o antes, ou o `adb` pede para escolher o aparelho.
 
-Depois: `Remove-Chaves` e, em outra janela (repita a primeira linha do bloco acima para o `adb` funcionar nela):
+Para gravar o log, em outra janela (cole antes a primeira linha do bloco):
 
 ```powershell
 adb logcat -s BrainRotBlocker | Tee-Object "$HOME\teste-motorola.log"
 ```
 
-**Regra que vale o roteiro inteiro:** o serviço só lê as chaves quando liga. Depois de criar ou apagar qualquer chave, **desligue e ligue o serviço** no celular. O log mostra `conectado modo=... pausa=... pausas=...`; se não mostrar, a mudança não valeu.
+**Depois de instalar, nada é bloqueado até você concluir o primeiro uso no app.** Mudanças feitas nas telas valem na hora. Só as chaves de debug exigem desligar e ligar o serviço de Acessibilidade.
 
-- [ ] Ao ligar o serviço, o log mostra `conectado modo=SEMPRE pausa=false`.
+## A. Telas
 
-## 1. Shorts (sem chave)
+### Primeiro uso
 
-"Sai" quer dizer: o app volta sozinho e aparece "BrainRotBlocker bloqueou YT Shorts".
+- [ ] Ao abrir, aparecem as boas-vindas e depois a lista de permissões.
+- [ ] Na divulgação da Acessibilidade, as aspas de "Para você", "Seguindo" e "Só busca" aparecem.
+- [ ] "Recusar": volta à lista, a linha avisa e "Continuar" funciona.
+- [ ] "Aceitar e abrir configurações": liga o serviço, volta e a linha fica como ativa.
+- [ ] Notificações: aparece o pedido do sistema. Permitir.
+- [ ] "O que bloquear": Shorts, Reels e TikTok já vêm ligados.
+- [ ] "O app inteiro" do Instagram trava as outras chaves dele; ao desligar, elas voltam como estavam.
+- [ ] Desligar tudo: o botão de avançar fica desabilitado.
+- [ ] Passo 2: "Sempre" e "Ativar". A Início mostra "Proteção ativa".
 
-- [ ] Short pela aba Shorts: sai. Quanto tocou antes: ____
-- [ ] Short pelo feed do Início: sai. Tocou: ____
-- [ ] Short pela busca: sai. Tocou: ____
-- [ ] Link de Short recebido no WhatsApp: sai. Tocou: ____
-- [ ] Vídeo longo toca 30 s sem sair nem travar.
-- [ ] Rolar o Início e a busca do YouTube: nada sai.
+### Início e Ajustes
 
-## 2. Aba Reels e TikTok (sem chave)
+- [ ] Desligar a Acessibilidade: a Início mostra "Proteção interrompida". Religar.
+- [ ] Reiniciar o celular: as escolhas continuam.
+- [ ] Ajustes > Tema: Escuro com o celular em modo claro, e o contrário. Os ícones da barra de status continuam visíveis em todas as telas, inclusive ao voltar das configurações do sistema.
+- [ ] Ajustes > Tema > Sistema; fechar e abrir o app: a escolha continua.
+- [ ] Celular em inglês: o app fica em inglês.
+- [ ] Ajustes > Idioma abre o idioma por app. (A linha mostra "Do aparelho" mesmo depois de escolher outro: já anotado.)
+- [ ] Fonte do sistema no máximo: nenhum botão cortado, e dá para rolar até o fim.
+- [ ] TalkBack na divulgação, em "O que bloquear" e no contador de itens.
+- [ ] Girar o celular: o app não gira.
 
-- [ ] **Primeiro:** tocar na aba Reels do Instagram e conferir que a barra de abas de baixo continua visível. Sem a barra, a aba não é bloqueada: anote e siga.
-- [ ] A aba Reels sai com "BrainRotBlocker bloqueou IG Reels".
-- [ ] Um Reel no meio do feed continua tocando.
-- [ ] Direct, perfil, stories e busca funcionam normalmente.
-- [ ] Abrir o TikTok: volta à tela inicial com "BrainRotBlocker bloqueou TikTok".
+## B. Tempo (Etapa 6)
 
-## 3. Um vídeo por vez (sem chave)
-
-Em cada origem: o Reel abre e toca; passar para o próximo devolve à tela de onde veio.
-
-- [ ] Reel recebido em conversa.
-- [ ] Reel do perfil de outra pessoa.
-- [ ] Reel da busca por nome.
-- [ ] Reel do Explorar.
-- [ ] Reel do feed.
-- [ ] Arrastar um pouco e soltar: volta à origem.
-- [ ] Deixar um Reel terminar. Avançou sozinho? ____
-- [ ] Abrir pelo Explorar e passar logo, 10 vezes seguidas (uma delas com o Instagram recém-aberto): o 2º vídeo **nunca** toca. Falhas: ____ de 10.
-- [ ] Passar, esperar 10 s e abrir outro: toca. Passar nele: volta.
-- [ ] Passar, ir à tela inicial, voltar minutos depois e abrir um Reel pelo feed: toca.
-
-## 4. Explorar e "Para você"
-
-Sem `ig_para_voce` nos primeiros itens: ele leva o feed para "Seguindo", que não tem a barra de abas.
-
-`Add-Chave ig_explorar`, desligar e ligar.
-
-- [ ] Tocar na lupa abre a busca, não a grade.
-- [ ] O mesmo com o Instagram recém-aberto.
-- [ ] Buscar um amigo e sair da busca: vai para o feed.
-- [ ] Hashtag e página de áudio funcionam. Um Reel dos resultados toca, e passar volta.
-- [ ] Ficar 1 min parado na busca e voltar duas vezes: chega ao feed.
-- [ ] Sair pela aba Início e tocar na lupa de novo: a busca abre.
-
-`Remove-Chaves`, `Add-Chave ig_explorar_tudo`, desligar e ligar.
-
-- [ ] Tocar na lupa volta para o feed.
-
-`Remove-Chaves`, `Add-Chave ig_para_voce`, desligar e ligar.
-
-- [ ] Instagram em português: o feed vai sozinho para "Seguindo".
-- [ ] Instagram em inglês: o mesmo.
-- [ ] Rolar o "Seguindo" não reabre o menu.
-- [ ] Voltar ao "Para você": troca de novo.
-
-`Remove-Chaves`, desligar e ligar.
-
-- [ ] Explorar e feed livres.
-
-## 5. Tempo
+As escolhas ficam em Início > Editar > passo 2.
 
 ### Limite diário
 
-Com o serviço desligado: `Remove-Chaves`, `Clear-Tempo`, `Add-Chave modo_limite`. Ligar. O limite é de 5 min e, até acabar, nada é bloqueado, nem o TikTok.
+Escolher "Com limite diário", 5 min.
 
-- [ ] Shorts livre no começo.
-- [ ] Aos 4 min de Shorts aparece "Falta 1 minuto do seu limite de hoje".
-- [ ] Aos 5 min sai.
+- [ ] A Início mostra "0 de 5 min usados hoje" e os Shorts tocam.
+- [ ] Aos 4 min aparece "Falta 1 minuto do seu limite de hoje".
+- [ ] Aos 5 min o Short sai, e a Início mostra "Limite de hoje atingido. Libera às 00:00".
 - [ ] Vídeo longo continua tocando depois do limite.
-- [ ] Repetir com `Clear-Tempo` e bloquear a tela no meio: o tempo de tela bloqueada não conta.
+- [ ] `Clear-Tempo` (com o serviço desligado), repetir e bloquear a tela no meio: o tempo de tela bloqueada não conta.
 
 ### Horários
 
-`Remove-Chaves`, `Add-Chave modo_horarios`, desligar e ligar. A faixa é das 22:00 às 02:00.
+Escolher "Em horários", todos os dias. Os minutos vão de 5 em 5.
 
-- [ ] Fora da faixa, Shorts livre.
-- [ ] Deixar um Short aberto na virada das 22:00: sai. (Precisa ser feito perto desse horário.)
+- [ ] Faixa começando no próximo múltiplo de 5 e durando 5 min: a Início mostra "Inativo até HH:MM"; o Short toca, sai quando a faixa começa e volta a tocar quando ela termina.
+- [ ] Início igual ao fim mostra "Escolha horários diferentes"; sem nenhum dia, o botão fica desabilitado.
+- [ ] Faixa que cruza a meia-noite, só se estiver acordado perto desse horário (no emulador já passou).
 
 ### Pausa
 
-`Remove-Chaves`, `Add-Chave pausar_15`, desligar e ligar. O log mostra `pausa=true`.
+Voltar para "Sempre". São 3 pausas por dia.
 
-- [ ] Shorts e Reels livres.
-- [ ] Reiniciar o celular: continua livre até o fim dos 15 min.
-- [ ] Depois dos 15 min, volta a bloquear.
+- [ ] Pausar 5 min: aparece "Pausado · volta às HH:MM" e a notificação com "Retomar"; o Short toca.
+- [ ] Não tocar em nada até o fim: a notificação some, o Short volta a sair e a Início sai da pausa.
+- [ ] Pausar 30 min e reiniciar o celular: continua livre. A notificação não volta (já anotado). "Retomar agora".
+- [ ] Pausar 15 min e "Retomar" pela notificação: o Short volta a sair.
+- [ ] Sem pausas: os botões ficam desabilitados com "Você já usou as pausas de hoje".
 
 ### Detecção quebrada
 
-`Remove-Chaves`, `Add-Chave simular_quebra` (só ela), desligar e ligar. **Essa chave desliga todo o bloqueio.**
+`Add-Chave simular_quebra`, desligar e ligar o serviço. **Essa chave desliga todo o bloqueio.**
 
-- [ ] Usar o Instagram em duas sessões que somem 3 min: o log mostra `quebrada INSTAGRAM`.
-- [ ] `Remove-Chaves`, desligar e ligar: o bloqueio volta.
-- [ ] Depois de o Instagram ou o YouTube se atualizar sozinho, no uso normal, o log **não** mostra `quebrada`. (Só dá para ver quando houver atualização.)
+- [ ] Usar o Instagram em duas sessões que somem 3 min: chega uma notificação, e a Início oferece "Desbloquear o Instagram".
+- [ ] Desbloquear: só as chaves do Instagram desligam.
+- [ ] `Remove-Chaves`, desligar e ligar, marcar o Instagram de novo: o bloqueio volta.
 
 ### Relógio adulterado (deixe por último)
 
-`Remove-Chaves`, `Add-Chave simular_senha`, `Add-Chave modo_horarios`, desligar e ligar. Faça fora da faixa das 22:00.
+`Add-Chave simular_senha`, desligar e ligar, com o bloqueio em "Em horários" e fora da faixa.
 
 - [ ] Mudar a hora ou o fuso à mão: o bloqueio passa a valer mesmo fora da faixa, e o log mostra `suspeitoAte=` com um número.
 
-Para desfazer: voltar hora e fuso automáticos, desligar o serviço, `Remove-Chaves`, `Clear-Tempo`, ligar. Sem o `Clear-Tempo` a marca dura 24 h de uso.
+Para desfazer: hora e fuso automáticos, desligar o serviço, `Remove-Chaves`, `Clear-Tempo`, ligar.
+
+## C. Repetição curta (opcional)
+
+Bloqueio em "Sempre".
+
+- [ ] Um Short sai com "BrainRotBlocker bloqueou YT Shorts"; um vídeo longo toca.
+- [ ] A aba Reels sai; o Direct funciona; o TikTok volta à tela inicial.
+- [ ] Um Reel aberto por uma conversa toca, e passar volta à conversa.
+- [ ] Com "Explorar" em "Só busca", a lupa abre a busca; em "Bloquear tudo", volta ao feed.
+- [ ] Com o Feed "Para você" ligado, o feed vai para "Seguindo".
 
 ## Ao terminar
 
 `Remove-Chaves`, desligar e ligar o serviço, Ctrl+C no log.
 
-Bateria no fim: ____%  Tempo de uso no período: ____  O celular esquentou ou o app pesou? ____
+- [ ] Depois, sem cabo, 30 min de Instagram e YouTube. Bateria gasta: ____  Esquentou? ____
 
-Me mande: este arquivo marcado, `teste-motorola.log` e as versões anotadas no topo.
+Me mande: este arquivo marcado e `teste-motorola.log`.
 
 ## Já sei que pode acontecer (anote só se incomodar)
 
@@ -150,4 +127,4 @@ Me mande: este arquivo marcado, `teste-motorola.log` e as versões anotadas no t
 - Passar um vídeo, sair e abrir outro muito rápido pode bloquear o 1º vídeo do novo.
 - Mudar a hora com o serviço desligado não é percebido.
 - Até uns 5 s de tela inicial podem contar no limite diário.
-- Não há tela nem notificação para "detecção quebrada"; por enquanto é só o log.
+- Com o app em um idioma diferente do aparelho, a mensagem de bloqueio e as notificações podem sair no idioma do aparelho.

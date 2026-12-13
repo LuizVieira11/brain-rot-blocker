@@ -105,16 +105,19 @@ fun baseDaAmostra(baseMs: Long?, telaProvada: Boolean): Long? = baseMs.takeIf { 
 /** RN-27. */
 fun pausaAtiva(tempo: EstadoTempo): Boolean = tempo.pausaAteTma != null && tempo.tma < tempo.pausaAteTma
 
+private fun diaNovo(tempo: EstadoTempo, hoje: Long): Boolean = tempo.diaPausas == null || hoje > tempo.diaPausas
+
+private fun pausasUsadas(tempo: EstadoTempo, hoje: Long): Int = if (diaNovo(tempo, hoje)) 0 else tempo.pausasHoje
+
 /** RN-27: null é recusa. Data que volta não renova as 3 do dia (como na RN-31). */
 fun pausar(tempo: EstadoTempo, minutos: Int, hoje: Long): EstadoTempo? {
     if (minutos !in DURACOES_PAUSA_MIN || pausaAtiva(tempo)) return null
-    val novoDia = tempo.diaPausas == null || hoje > tempo.diaPausas
-    val usadas = if (novoDia) 0 else tempo.pausasHoje
+    val usadas = pausasUsadas(tempo, hoje)
     if (usadas >= PAUSAS_POR_DIA) return null
     return tempo.copy(
         pausaAteTma = tempo.tma + minutos * MINUTO_MS,
         pausasHoje = usadas + 1,
-        diaPausas = if (novoDia) hoje else tempo.diaPausas,
+        diaPausas = if (diaNovo(tempo, hoje)) hoje else tempo.diaPausas,
     )
 }
 
@@ -180,3 +183,13 @@ fun estadoTempoDeMapa(mapa: Map<String, Long>): EstadoTempo = EstadoTempo(
     ultimoZeramentoTma = mapa["ultimoZeramentoTma"] ?: 0,
     suspeitoAteTma = mapa["suspeitoAteTma"],
 )
+
+/** RN-27. */
+fun pausasRestantes(tempo: EstadoTempo, hoje: Long): Int =
+    (PAUSAS_POR_DIA - pausasUsadas(tempo, hoje)).coerceAtLeast(0)
+
+/** Fim da pausa em hora de relógio, para mostrar; a pausa em si é medida em TMA (RN-27). */
+fun fimDaPausaEpoch(tempo: EstadoTempo, agoraEpochMs: Long): Long? {
+    val fim = tempo.pausaAteTma?.takeIf { pausaAtiva(tempo) } ?: return null
+    return agoraEpochMs + (fim - tempo.tma)
+}

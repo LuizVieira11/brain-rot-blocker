@@ -26,3 +26,7 @@ fun appDoPacote(pacote: String): AppAlvo? = AppAlvo.entries.find { pacote in it.
 /** RN-12: só os pacotes de apps com algum recurso ligado. */
 fun pacotesMonitorados(recursos: Set<Recurso>): Set<String> =
     AppAlvo.entries.filter { app -> app.recursos.any { it in recursos } }.flatMap { it.pacotes }.toSet()
+
+/** RN-12 e RN-14: no Android, filtro vazio é "todos os pacotes"; sem nada marcado, sobra o próprio app. */
+fun filtroDePacotes(recursos: Set<Recurso>, proprio: String): Set<String> =
+    pacotesMonitorados(recursos).ifEmpty { setOf(proprio) }

@@ -32,3 +32,9 @@ Formato: sintoma, causa, como evitar. Inclui erros de lógica encontrados no có
 - 2026-12-12: `settings delete` seguido na hora de `settings put` de `enabled_accessibility_services` não religa o serviço (mesmo PID, chaves de debug sem aplicar). Esperar `adb shell sleep 3` entre os dois.
 - 2026-12-12: YouTube em tela cheia não mostra nenhum ID conhecido (fica DESCONHECIDA). Para a RN-13 só importa se, numa versão nova, a pessoa nunca passar por uma tela reconhecida antes.
 - 2026-12-12: a conversa do Direct sai preta no `screencap` (janela protegida); a árvore de acessibilidade vem normal.
+- 2026-12-13: `AccessibilityServiceInfo.packageNames` nulo ou vazio vale para todos os pacotes (AOSP `AbstractAccessibilityServiceConnection`). Evitar: sempre `filtroDePacotes`, que sobra o próprio app (RN-12, RN-14).
+- 2026-12-13: nas strings da compose-resources o conversor só trata `\n`, `\t` e `\uXXXX`, então aspas e apóstrofos vão crus (aspas a conferir na tela O3, Parte D); nas de `androidApp/res`, com barra invertida.
+- 2026-12-13: `Preferencias.gravar` faz `clear()`; `tempo` só muda lendo com `tempoAtual()` e gravando na thread principal sem suspensão, senão o serviço apaga a pausa feita pela tela.
+- 2026-12-13: com fonte a 200%, dois botões lado a lado quebravam a palavra no meio (O3). Evitar: empilhar com `fontScale > 1.3` (DESIGN 6) e conferir as telas com `font_scale 2.0`.
+- 2026-12-13: `uiautomator dump` falha com "null root node" e um auxiliar que lê o XML antigo mostra a tela anterior. Conferir por `screencap`.
+- 2026-12-13: depois de apagar `simular_quebra` o Short continuou tocando com `vigente=true`. Causa: as chaves de debug só são lidas quando o serviço conecta. Evitar: desligar e religar o serviço depois de criar ou apagar uma chave.

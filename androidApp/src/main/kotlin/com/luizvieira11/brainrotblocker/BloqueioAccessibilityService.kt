@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -35,29 +36,24 @@ import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
 import com.luizvieira11.brainrotblocker.deteccao.classificarPorIds
 import com.luizvieira11.brainrotblocker.deteccao.deveAvisar
 import com.luizvieira11.brainrotblocker.deteccao.exportaArvore
+import com.luizvieira11.brainrotblocker.deteccao.filtroDePacotes
 import com.luizvieira11.brainrotblocker.deteccao.lerVideo
 import com.luizvieira11.brainrotblocker.deteccao.monitoraSaude
 import com.luizvieira11.brainrotblocker.deteccao.observarSaude
-import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
 import com.luizvieira11.brainrotblocker.deteccao.trocaDeVideo
 import com.luizvieira11.brainrotblocker.deteccao.vencerTrocado
 import com.luizvieira11.brainrotblocker.regras.Acao
-import com.luizvieira11.brainrotblocker.regras.CHAVES_DE_USO_UNICO
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.EstadoServico
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.INTERVALO_MINIMO_ACAO_MS
 import com.luizvieira11.brainrotblocker.regras.JANELA_EVENTOS_MS
 import com.luizvieira11.brainrotblocker.regras.Modo
-import com.luizvieira11.brainrotblocker.regras.RECURSOS_FIXOS
 import com.luizvieira11.brainrotblocker.regras.Recurso
 import com.luizvieira11.brainrotblocker.regras.amostrar
-import com.luizvieira11.brainrotblocker.regras.aplicarChaves
 import com.luizvieira11.brainrotblocker.regras.atrasoLeitura
-import com.luizvieira11.brainrotblocker.regras.atualizarTma
 import com.luizvieira11.brainrotblocker.regras.avisoUmMinuto
 import com.luizvieira11.brainrotblocker.regras.baseDaAmostra
-import com.luizvieira11.brainrotblocker.regras.configBloqueioDeTeste
 import com.luizvieira11.brainrotblocker.regras.dataLocal
 import com.luizvieira11.brainrotblocker.regras.encerraProcesso
 import com.luizvieira11.brainrotblocker.regras.leituraVale
@@ -68,6 +64,7 @@ import com.luizvieira11.brainrotblocker.regras.pausaAtiva
 import com.luizvieira11.brainrotblocker.regras.telaContavel
 import com.luizvieira11.brainrotblocker.regras.textoAvisoUmMinuto
 import com.luizvieira11.brainrotblocker.regras.textoMensagem
+import com.luizvieira11.brainrotblocker.regras.textoQuebrada
 import com.luizvieira11.brainrotblocker.regras.vigente
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
@@ -87,14 +84,14 @@ class BloqueioAccessibilityService : AccessibilityService() {
     // RN-06, RN-10 e RN-11. Só a thread principal.
     private var estado = EstadoServico()
 
-    // Fixada ao conectar; a thread `leitor` a lê.
+    // Escrita só na thread principal, ao conectar e a cada mudança feita nas telas; a `leitor` a lê.
     @Volatile
-    private var config = ConfigBloqueio(RECURSOS_FIXOS)
+    private var config = ConfigBloqueio(emptySet())
+    private val aoMudarConfig = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> aplicarConfig() }
 
     // Tempo (RN-22 a RN-31). Só a thread principal.
     private lateinit var preferencias: Preferencias
     private var tempo = EstadoTempo()
-    private var bootCount: Int? = null
     private var temSenha = false
     private var baseParedeMs = 0L
     private var amostraMs: Long? = null
@@ -147,25 +144,17 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         exportando = exportaArvore(BuildConfig.DEBUG, File(filesDir, "exportar_arvore").exists())
-        val chaves = filesDir.list().orEmpty().toSet()
-        config = configBloqueioDeTeste(BuildConfig.DEBUG, chaves)
         // shortcut: até a senha existir (Etapa 8), a chave de debug a simula.
-        temSenha = BuildConfig.DEBUG && "simular_senha" in chaves
-        simularQuebra = BuildConfig.DEBUG && "simular_quebra" in chaves
-        // RN-12. O modo captura observa todos os apps conhecidos.
-        val monitorados = if (exportando) Recurso.entries.toSet() else config.recursos
-        serviceInfo = serviceInfo.apply { packageNames = pacotesMonitorados(monitorados).toTypedArray() }
+        temSenha = BuildConfig.DEBUG && File(filesDir, "simular_senha").exists()
+        simularQuebra = BuildConfig.DEBUG && File(filesDir, "simular_quebra").exists()
 
         preferencias = Preferencias(this)
-        bootCount = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }
+        aplicarConfig()
+        preferencias.ouvirConfig(aoMudarConfig)
         // shortcut: mudança de hora com o serviço desligado não é vista (RN-30).
         baseParedeMs = baseParede()
-        tempo = preferencias.lerTempo()
         saude = preferencias.lerSaude()
         atualizarRelogio()
-        val epoch = System.currentTimeMillis()
-        tempo = aplicarChaves(BuildConfig.DEBUG, chaves, tempo, dataLocal(epoch, offsetFusoMin(epoch)).dia)
-        if (BuildConfig.DEBUG) CHAVES_DE_USO_UNICO.forEach { File(filesDir, it).delete() }
         preferencias.salvar(tempo)
 
         val filtro = IntentFilter(Intent.ACTION_TIME_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) }
@@ -181,8 +170,16 @@ class BloqueioAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun aplicarConfig() {
+        config = preferencias.lerConfig() ?: ConfigBloqueio(emptySet())
+        // RN-12. O modo captura observa todos os apps conhecidos.
+        val monitorados = if (exportando) Recurso.entries.toSet() else config.recursos
+        serviceInfo = serviceInfo.apply { packageNames = filtroDePacotes(monitorados, packageName).toTypedArray() }
+    }
+
+    /** Relê o gravado: a pausa e o "Retomar" vêm de fora do serviço. */
     private fun atualizarRelogio() {
-        tempo = atualizarTma(tempo, SystemClock.elapsedRealtime(), bootCount)
+        tempo = preferencias.tempoAtual()
     }
 
     private fun baseParede(): Long = System.currentTimeMillis() - SystemClock.elapsedRealtime()
@@ -432,10 +429,11 @@ class BloqueioAccessibilityService : AccessibilityService() {
         val anteriorTma = saudeAnterior?.takeIf { it.first == app }?.second
         var depois = observarSaude(antes, versao, tela != Tela.DESCONHECIDA, tempo.tma, anteriorTma)
         saudeAnterior = app to tempo.tma
-        // shortcut: só o log; a notificação e o Início chegam na Etapa 7.
+        // Sem a permissão de notificação o aviso fica só no Início; a marca vale do mesmo jeito.
         if (deveAvisar(depois)) {
             if (BuildConfig.DEBUG) Log.d(ETIQUETA, "quebrada $app")
             depois = depois.copy(avisado = true)
+            escopo.launch { notificarQuebrada(this@BloqueioAccessibilityService, app, textoQuebrada(app)) }
         }
         if (antes.quebrada && !depois.quebrada && BuildConfig.DEBUG) Log.d(ETIQUETA, "desmarcada $app")
         if (depois == antes) return
@@ -505,6 +503,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         destruido = true
+        if (::preferencias.isInitialized) preferencias.deixarDeOuvirConfig(aoMudarConfig)
         if (ouvindoRelogio) unregisterReceiver(relogio)
         ouvindoRelogio = false
         leitor.quit()

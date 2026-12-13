@@ -4,20 +4,8 @@ import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
 
-// shortcut: configuração fixa; as telas da Etapa 7 substituem.
+/** RN-02: os recursos padrão, com todos os apps instalados. */
 val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS, Recurso.IG_REELS)
-
-/** RN-10 e RN-11 desligados de fábrica; [chaves] são os arquivos que os ligam para teste. */
-// shortcut: chaves de arquivo no debug até as telas da Etapa 7.
-fun configuracaoDeTeste(debug: Boolean, chaves: Set<String>): Pair<Set<Recurso>, ModoExplorar> {
-    if (!debug) return RECURSOS_FIXOS to ModoExplorar.SO_BUSCA
-    val tudo = "ig_explorar_tudo" in chaves
-    val extras = buildSet {
-        if (tudo || "ig_explorar" in chaves) add(Recurso.IG_EXPLORAR)
-        if ("ig_para_voce" in chaves) add(Recurso.IG_PARA_VOCE)
-    }
-    return RECURSOS_FIXOS + extras to if (tudo) ModoExplorar.TUDO else ModoExplorar.SO_BUSCA
-}
 
 /** RN-25: tela de item marcado; no app inteiro, qualquer tela dele. */
 fun telaContavel(recursos: Set<Recurso>, pacote: String, tela: Tela, temLogo: Boolean = true): Boolean {
@@ -32,33 +20,6 @@ fun telaContavel(recursos: Set<Recurso>, pacote: String, tela: Tela, temLogo: Bo
         else -> null
     }
     return recurso != null && recurso in app.recursos && recurso in recursos
-}
-
-/** RN-20: o que o serviço usa até a Etapa 7; as chaves de modo só valem no debug. */
-// shortcut: chaves de arquivo no debug até as telas da Etapa 7.
-fun configBloqueioDeTeste(debug: Boolean, chaves: Set<String>): ConfigBloqueio {
-    val (recursos, modoExplorar) = configuracaoDeTeste(debug, chaves)
-    val config = ConfigBloqueio(recursos, modoExplorar)
-    return when {
-        !debug -> config
-        "modo_limite" in chaves -> config.copy(modo = Modo.LIMITE_DIARIO, limiteMin = 5)
-        "modo_horarios" in chaves -> config.copy(
-            modo = Modo.HORARIOS,
-            faixas = listOf(Faixa(22 * 60, 2 * 60, DiaSemana.entries.toSet())),
-        )
-        else -> config
-    }
-}
-
-/** Arquivos que o serviço aplica uma vez e apaga. */
-val CHAVES_DE_USO_UNICO = setOf("retomar", "pausar_5", "pausar_15", "pausar_30")
-
-/** RN-27, só no debug; pausa recusada deixa o estado como está. */
-fun aplicarChaves(debug: Boolean, chaves: Set<String>, tempo: EstadoTempo, hoje: Long): EstadoTempo {
-    if (!debug) return tempo
-    val retomado = if ("retomar" in chaves) retomar(tempo) else tempo
-    val minutos = DURACOES_PAUSA_MIN.firstOrNull { "pausar_$it" in chaves } ?: return retomado
-    return pausar(retomado, minutos, hoje) ?: retomado
 }
 
 const val INTERVALO_MINIMO_ACAO_MS = 400L

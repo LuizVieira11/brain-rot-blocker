@@ -1,0 +1,78 @@
+package com.luizvieira11.brainrotblocker
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
+import com.luizvieira11.brainrotblocker.regras.TextoNotificacao
+import com.luizvieira11.brainrotblocker.regras.TextoPausa
+
+private const val CANAL_AVISOS = "avisos"
+private const val CANAL_PAUSA = "pausa"
+
+/** Fora do intervalo de `AppAlvo.ordinal`, usado pelos avisos da RN-13. */
+private const val ID_PAUSA = 100
+
+private fun abrirApp(context: Context): PendingIntent = PendingIntent.getActivity(
+    context,
+    0,
+    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    PendingIntent.FLAG_IMMUTABLE,
+)
+
+/** RN-27 e DESIGN 5.5: some sozinha no fim. */
+internal fun notificarPausa(context: Context, textos: TextoPausa, fimEpochMs: Long) {
+    val restante = fimEpochMs - System.currentTimeMillis()
+    if (restante <= 0) return
+    val gerente = context.getSystemService(NotificationManager::class.java)
+    gerente.createNotificationChannel(
+        NotificationChannel(CANAL_PAUSA, textos.canal, NotificationManager.IMPORTANCE_LOW),
+    )
+    val retomar = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, PausaReceiver::class.java),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+    gerente.notify(
+        ID_PAUSA,
+        Notification.Builder(context, CANAL_PAUSA)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle(textos.titulo)
+            .setWhen(fimEpochMs)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setTimeoutAfter(restante)
+            .setOngoing(true)
+            .setContentIntent(abrirApp(context))
+            .addAction(Notification.Action.Builder(null, textos.acao, retomar).build())
+            .build(),
+    )
+}
+
+internal fun cancelarNotificacaoPausa(context: Context) {
+    context.getSystemService(NotificationManager::class.java).cancel(ID_PAUSA)
+}
+
+/** RN-13. Sem a permissão, o Android descarta em silêncio. Uma por app. */
+internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNotificacao) {
+    val gerente = context.getSystemService(NotificationManager::class.java)
+    gerente.createNotificationChannel(
+        NotificationChannel(CANAL_AVISOS, textos.canal, NotificationManager.IMPORTANCE_DEFAULT),
+    )
+    gerente.notify(
+        app.ordinal,
+        Notification.Builder(context, CANAL_AVISOS)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle(textos.titulo)
+            .setContentText(textos.texto)
+            .setStyle(Notification.BigTextStyle().bigText(textos.texto))
+            .setContentIntent(abrirApp(context))
+            .setAutoCancel(true)
+            .build(),
+    )
+}

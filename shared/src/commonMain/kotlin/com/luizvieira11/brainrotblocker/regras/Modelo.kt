@@ -36,3 +36,6 @@ data class ConfigBloqueio(
     val diasLimite: Set<DiaSemana> = DiaSemana.entries.toSet(),
     val protecaoLigada: Boolean = true,
 )
+
+/** RN-61. */
+enum class Tema { SISTEMA, CLARO, ESCURO }

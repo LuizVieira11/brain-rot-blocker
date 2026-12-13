@@ -46,8 +46,8 @@ class AvisoLimiteTest {
 
     @Test
     fun `RN-24 texto em portugues e ingles`() {
-        assertEquals("Falta 1 minuto do seu limite de hoje", texto("values"))
-        assertEquals("1 minute left of today's limit", texto("values-en"))
+        assertEquals("Falta 1 minuto do seu limite de hoje", texto("values-pt"))
+        assertEquals("1 minute left of today's limit", texto("values"))
     }
 
     private fun texto(pasta: String): String? {

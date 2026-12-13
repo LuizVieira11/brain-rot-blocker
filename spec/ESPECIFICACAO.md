@@ -381,7 +381,7 @@ Acao = NENHUMA | VOLTAR(alvo) | INICIO(alvo) | CLICAR(no, alvo)
 - `regras/`: `ConfigBloqueio`, `faixaVale(...)`, `dataLocal(epoch, offset)` (aritmética própria, sem biblioteca de datas), `atualizarTma`, `registrarConsumo`, `decidir(config, estadoTempo, estadoSites, temSenha, pacote, navegadores, tela, agora): Acao`, regras de senha (tentativas, esperas, esqueci) sem a criptografia, contagem de itens.
 - `sites/`: catálogo de provedores, `estadoDnsPrivado(...)`, parser de pacote DNS e montagem de resposta NXDOMAIN/SERVFAIL (puro, sobre `ByteArray`), cache por TTL.
 - `ui/`: telas Compose, estado e ViewModel. Recebe do Android uma interface pequena `Sistema` (abrir telas de configuração, estado do serviço, verificar DNS, hash de senha, ligar VPN), implementada em `androidApp`.
-- Strings em `composeResources/values/strings.xml` (pt-BR) e `composeResources/values-en/strings.xml`. A regra de RN-60 (pt → pt-BR, outro → inglês) pede inglês como fallback. Isso implica inverter (inglês em `values`, pt em `values-pt`), a ser confirmado na Etapa 7.
+- Strings em `composeResources/values/strings.xml` (inglês, padrão) e `composeResources/values-pt/strings.xml` (pt-BR), para valer a RN-60: idioma `pt*` usa pt-BR; qualquer outro cai no inglês.
 
 **`androidApp`** (casca fina):
 - `BloqueioAccessibilityService`: converte `AccessibilityNodeInfo` → `NoTela`, chama `classificar`/`decidir`, executa a `Acao`, mostra a mensagem `TYPE_ACCESSIBILITY_OVERLAY`, amostra o tempo, escuta mudança de hora, fuso, tela e rede.

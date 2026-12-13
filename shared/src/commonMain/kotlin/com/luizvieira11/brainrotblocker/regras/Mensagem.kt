@@ -10,7 +10,14 @@ import brainrotblocker.shared.generated.resources.alvo_tiktok_app
 import brainrotblocker.shared.generated.resources.alvo_yt_app
 import brainrotblocker.shared.generated.resources.alvo_yt_shorts
 import brainrotblocker.shared.generated.resources.aviso_um_minuto
+import brainrotblocker.shared.generated.resources.canal_avisos
+import brainrotblocker.shared.generated.resources.canal_pausa
+import brainrotblocker.shared.generated.resources.pausado_ate
+import brainrotblocker.shared.generated.resources.retomar
 import brainrotblocker.shared.generated.resources.mensagem_bloqueio
+import brainrotblocker.shared.generated.resources.quebrada_texto
+import brainrotblocker.shared.generated.resources.quebrada_titulo
+import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
@@ -29,5 +36,23 @@ internal fun nomeDoAlvo(alvo: Alvo): StringResource = when (alvo) {
 suspend fun textoMensagem(alvo: Alvo): String =
     getString(Res.string.mensagem_bloqueio, getString(nomeDoAlvo(alvo)))
 
+data class TextoNotificacao(val canal: String, val titulo: String, val texto: String)
+
+/** RN-13, DESIGN 4.10. */
+suspend fun textoQuebrada(app: AppAlvo): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.quebrada_titulo, getString(nomeDoAlvo(app.appInteiro))),
+    getString(Res.string.quebrada_texto),
+)
+
 /** RN-24, A-10. */
 suspend fun textoAvisoUmMinuto(): String = getString(Res.string.aviso_um_minuto)
+
+data class TextoPausa(val canal: String, val titulo: String, val acao: String)
+
+/** DESIGN 5.5: a notificação contínua da pausa. */
+suspend fun textoPausa(fim: String): TextoPausa = TextoPausa(
+    getString(Res.string.canal_pausa),
+    getString(Res.string.pausado_ate, fim),
+    getString(Res.string.retomar),
+)

@@ -44,7 +44,7 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 - Tudo puro em `shared`: modos, faixas, limite diário, pausa, TMA, ajuste suspeito, detecção quebrada.
 - Pronta quando: RN-20 a RN-31, RN-13 e RN-16 testados e conferidos no aparelho com configuração fixa.
 
-## Etapa 7 — Persistência e telas — pendente
+## Etapa 7 — Persistência e telas — aprovada em 2026-12-13 (260 testes) e commitada, falta Motorola (`handoff/etapa-7.md`)
 - `SharedPreferences`, divulgação, permissões, "o que bloquear", "quando", Início, tema, idioma.
 - Confirmar inversão de strings (inglês em `values`, pt em `values-pt`).
 - Pronta quando: primeiro uso completo em pt e en, claro e escuro.

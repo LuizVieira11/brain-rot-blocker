@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só o que aparece antes do Compose: o fundo do DESIGN 2.1. -->
+<resources>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0E1017</item>
+    </style>
+</resources>

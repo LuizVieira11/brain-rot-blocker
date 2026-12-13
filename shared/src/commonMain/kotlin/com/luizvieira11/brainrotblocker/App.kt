@@ -1,47 +1,54 @@
 package com.luizvieira11.brainrotblocker
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.luizvieira11.brainrotblocker.ui.Ajustes
+import com.luizvieira11.brainrotblocker.ui.BoasVindas
+import com.luizvieira11.brainrotblocker.ui.Divulgacao
+import com.luizvieira11.brainrotblocker.ui.EstadoApp
+import com.luizvieira11.brainrotblocker.ui.Inicio
+import com.luizvieira11.brainrotblocker.ui.ListaPermissoes
+import com.luizvieira11.brainrotblocker.ui.LocalCores
+import com.luizvieira11.brainrotblocker.ui.OQueBloquear
+import com.luizvieira11.brainrotblocker.ui.Pagina
+import com.luizvieira11.brainrotblocker.ui.Pronto
+import com.luizvieira11.brainrotblocker.ui.QuandoBloquear
+import com.luizvieira11.brainrotblocker.ui.Sistema
+import com.luizvieira11.brainrotblocker.ui.TemaDoApp
 
-import brainrotblocker.shared.generated.resources.Res
-import brainrotblocker.shared.generated.resources.compose_multiplatform
-
+/** [botaoVoltar] liga o voltar do sistema: recebe se deve interceptar e o que fazer. */
 @Composable
-@Preview
-fun App() {
-    MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+fun App(sistema: Sistema, botaoVoltar: @Composable (Boolean, () -> Unit) -> Unit) {
+    val estado = viewModel { EstadoApp(primeiroUso = sistema.lerConfig() == null) }
+    var tema by remember { mutableStateOf(sistema.lerTema()) }
+    TemaDoApp(tema) {
+        val noite = LocalCores.current.escuro
+        val pagina = estado.fluxo.pagina
+        // O1 tem gradiente atrás da barra de status.
+        LaunchedEffect(noite, pagina) { sistema.ajustarBarras(noite || pagina == Pagina.BOAS_VINDAS, noite) }
+        val voltar: () -> Unit = { estado.fluxo.voltar()?.let { estado.fluxo = it } }
+        botaoVoltar(estado.fluxo.voltar() != null, voltar)
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            when (pagina) {
+                Pagina.BOAS_VINDAS -> BoasVindas { estado.fluxo = estado.fluxo.avancar() }
+                Pagina.PERMISSOES -> ListaPermissoes(sistema, estado, voltar)
+                Pagina.DIVULGACAO -> Divulgacao(sistema, estado, voltar)
+                Pagina.PRONTO -> Pronto(sistema, estado, voltar)
+                Pagina.O_QUE -> OQueBloquear(sistema, estado, voltar)
+                Pagina.QUANDO -> QuandoBloquear(sistema, estado, voltar)
+                Pagina.INICIO -> Inicio(sistema, estado)
+                Pagina.AJUSTES -> Ajustes(sistema, estado, tema, voltar) {
+                    sistema.salvarTema(it)
+                    tema = it
                 }
             }
         }

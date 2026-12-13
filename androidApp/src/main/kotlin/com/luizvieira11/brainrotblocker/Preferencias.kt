@@ -2,20 +2,68 @@ package com.luizvieira11.brainrotblocker
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
+import android.provider.Settings
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.deteccao.saudeDeMapa
 import com.luizvieira11.brainrotblocker.deteccao.saudeParaMapa
+import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
+import com.luizvieira11.brainrotblocker.regras.Tema
+import com.luizvieira11.brainrotblocker.regras.temaDeMapa
+import com.luizvieira11.brainrotblocker.regras.temaParaMapa
+import com.luizvieira11.brainrotblocker.regras.atualizarTma
+import com.luizvieira11.brainrotblocker.regras.configDeMapa
 import com.luizvieira11.brainrotblocker.regras.estadoTempoDeMapa
 import com.luizvieira11.brainrotblocker.regras.paraMapa
 
-/** Spec 6.2: SharedPreferences privadas. */
+/**
+ * Spec 6.2: SharedPreferences privadas. `config` só as telas gravam; `saude`, só o serviço. `tempo` os dois
+ * gravam: sempre [tempoAtual], alterar e [salvar], na thread principal e sem suspensão no meio.
+ */
 internal class Preferencias(context: Context) {
+    private val resolver = context.contentResolver
+    private val config = context.getSharedPreferences("config", Context.MODE_PRIVATE)
     private val tempo = context.getSharedPreferences("tempo", Context.MODE_PRIVATE)
     private val saude = context.getSharedPreferences("saude", Context.MODE_PRIVATE)
 
-    fun lerTempo(): EstadoTempo = estadoTempoDeMapa(tempo.longs())
+    /** Nulo: o primeiro uso ainda não foi concluído. */
+    fun lerConfig(): ConfigBloqueio? =
+        configDeMapa(config.all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap())
+
+    /** Sem `clear`: o arquivo guarda também o tema. */
+    fun salvarConfig(nova: ConfigBloqueio) {
+        val edicao = config.edit()
+        nova.paraMapa().forEach { (chave, valor) -> edicao.putString(chave, valor) }
+        edicao.apply()
+    }
+
+    fun lerTema(): Tema = temaDeMapa(listOfNotNull(config.getString("tema", null)?.let { "tema" to it }).toMap())
+
+    fun salvarTema(tema: Tema) {
+        val edicao = config.edit()
+        temaParaMapa(tema).forEach { (chave, valor) -> edicao.putString(chave, valor) }
+        edicao.apply()
+    }
+
+    var pediuNotificacoes: Boolean
+        get() = config.getBoolean("pediuNotificacoes", false)
+        set(valor) = config.edit().putBoolean("pediuNotificacoes", valor).apply()
+
+    /** O Android guarda o ouvinte por referência fraca: quem chama o mantém num campo. */
+    fun ouvirConfig(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        config.registerOnSharedPreferenceChangeListener(ouvinte)
+
+    fun deixarDeOuvirConfig(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        config.unregisterOnSharedPreferenceChangeListener(ouvinte)
+
+    /** O estado gravado com o TMA em dia (RN-29). */
+    fun tempoAtual(): EstadoTempo = atualizarTma(
+        estadoTempoDeMapa(tempo.longs()),
+        SystemClock.elapsedRealtime(),
+        Settings.Global.getInt(resolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 },
+    )
 
     fun salvar(estado: EstadoTempo) = tempo.gravar(estado.paraMapa())
 

@@ -11,7 +11,7 @@ class MensagemTest {
 
     @Test
     fun `RN-15 mensagem em portugues para cada alvo`() = confere(
-        "values",
+        "values-pt",
         mapOf(
             Recurso.YT_SHORTS to "BrainRotBlocker bloqueou YT Shorts",
             Recurso.YT_APP to "BrainRotBlocker bloqueou YouTube",
@@ -26,7 +26,7 @@ class MensagemTest {
 
     @Test
     fun `RN-15 mensagem em ingles para cada alvo`() = confere(
-        "values-en",
+        "values",
         mapOf(
             Recurso.YT_SHORTS to "BrainRotBlocker blocked YT Shorts",
             Recurso.YT_APP to "BrainRotBlocker blocked YouTube",

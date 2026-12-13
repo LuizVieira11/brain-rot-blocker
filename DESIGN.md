@@ -367,7 +367,7 @@ Dois segmentos de 4 dp de altura, raio cheio, largura igual, 8 dp entre eles; fe
 
 ## 5. Telas
 
-Convenções dos esboços: `[ ]` botão, `[==(o)]` switch, `( )` opção de rádio, `▓` área com gradiente. Textos em pt-BR; todos em `composeResources/values/strings.xml` e `values-en/strings.xml`.
+Convenções dos esboços: `[ ]` botão, `[==(o)]` switch, `( )` opção de rádio, `▓` área com gradiente. Textos em pt-BR; todos em `composeResources/values/strings.xml` (inglês) e `values-pt/strings.xml` (pt-BR).
 
 ### 5.1 Onboarding e permissões
 
