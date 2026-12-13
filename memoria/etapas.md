@@ -18,24 +18,24 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 - Atenção: YouTube pode ficar em miniatura (picture-in-picture) ao ir para a tela inicial.
 - Pronta quando: abrir TikTok ou Lite cai na tela inicial com a mensagem.
 
-## Etapa 2 — Shorts do YouTube — aprovada pelo reviewer em 2026-12-12; falta teste no Motorola (`handoff/etapa-5.md`)
+## Etapa 2 — Shorts do YouTube — aprovada pelo reviewer em 2026-12-12; falta teste no Motorola (`handoff/etapa-6.md`)
 - Exportar árvore no build debug; gravar fixtures reais (aba, feed, busca, link, início, vídeo comum).
 - `NoTela`, `classificar` para YouTube, ação voltar com repetição e intervalo (RN-06).
 - Precisa: aparelho com YouTube (IDs de view não confirmados).
 - Pronta quando: nenhum caminho abre o player de Shorts e vídeo longo continua tocando.
 
-## Etapa 3 — Aba Reels — aprovada e commitada em 2026-12-12; falta teste no Motorola (`handoff/etapa-5.md`)
+## Etapa 3 — Aba Reels — aprovada e commitada em 2026-12-12; falta teste no Motorola (`handoff/etapa-6.md`)
 - Fixtures do Instagram: aba Reels, feed, Direct, perfil, stories, busca.
 - Classificador do Instagram e saída da aba (RN-08).
 - Pronta quando: a aba sai ao entrar e o resto do Instagram funciona.
 
-## Etapa 4 — Um vídeo por vez — implementada em 2026-12-12, commitada (103 testes), falta teste no Motorola (`handoff/etapa-5.md`)
+## Etapa 4 — Um vídeo por vez — implementada em 2026-12-12, commitada (103 testes), falta teste no Motorola (`handoff/etapa-6.md`)
 - Máquina de estados pura: primeiro item liberado; troca de item → voltar (RN-09).
 - Depende da sonda da Etapa 0 e das fixtures da Etapa 3.
 - Pronta quando: vídeo do Direct, Explorar, perfil e feed toca e não passa.
 - Se for inviável: parar e levar alternativas ao usuário (muda a spec).
 
-## Etapa 5 — Explorar e "Para você" — pendente
+## Etapa 5 — Explorar e "Para você" — aprovada pelo reviewer em 2026-12-12 (147 testes) e commitada, falta Motorola (`handoff/etapa-6.md`)
 - Modo "Só busca": tocar no campo de busca (`CLICAR`); voltar da busca sai. "Bloquear tudo": sai ao entrar (RN-10).
 - "Para você": tocar em "Seguindo", senão voltar (RN-11). Depende do idioma do Instagram.
 - Pronta quando: dá para buscar um amigo no "Só busca" sem navegar pela grade.

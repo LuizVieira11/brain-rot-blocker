@@ -43,5 +43,17 @@ Sequências reais em `fixtures/instagram/458.0.0.58.163/eventos/` (`classe fonte
 - Serviço pronto: 10 passagens no Explorar, 1 voltar cada, nenhum duplo; consulta de IDs com mediana 46 ms (p90 149, 534 leituras).
 - Depois de reabrir o app a barra de abas virou flutuante; os IDs não mudaram.
 
-## Build .58 (2026-12-12)
-- Tocar no logo do feed troca o título para "Home" e abre um menu que não terminou de desenhar na captura; "Following"/"Favorites" só foram vistos no .48. Reconfirmar antes da Etapa 5.
+## Sonda da Etapa 5 (2026-12-12, .58, emulador API 37, inglês)
+Árvores limpas no repo: `fixtures/instagram/458.0.0.58.163/` (`explorar-rolado`, `perfil-busca`, `feed-menu`, `feed-seguindo`).
+
+- Grade no topo: `explore_action_bar`, `action_bar_search_edit_text` (Button, clicável), `grid_card_layout_container`, `search_tab` selecionado.
+- **Grade rolada (2 deslizes): `explore_action_bar` e o campo SOMEM da árvore**; ficam `grid_card_layout_container` + `search_tab` selecionado. Voltam com uma rolagem curta para cima. A grade pareceu guardar a posição ao sair e reentrar (indício).
+- Busca: sem `tab_bar` e sem `explore_action_bar`; `action_bar_search_edit_text` (EditText), `action_bar_button_back`. 1º voltar fecha o teclado, 2º volta à grade com os mesmos IDs.
+- Perfil aberto pela busca: **sem `tab_bar`** (logo sem `search_tab`) e sem `explore_action_bar`; `profile_action_bar`, `profile_tab_layout`, `media_set_row_content_identifier`; sem `grid_card_layout_container`.
+- Voltar na grade (no topo da posição ou rolada, sem a barra) vai direto ao feed.
+- Menu do logo: aparece em até 3 s e é **outra janela**: `rootInActiveWindow` passa a ser só o popup (13 nós), sem `title_logo`. IDs `context_menu` > `context_menu_options_list` > 2x `context_menu_item` (Button, clicável) > `context_menu_start_items` > `context_menu_item_label` (não clicável; o pai também não). Ordem: "Following", "Favorites". Só o texto distingue os itens (rótulo com `text` e `content-desc`); os IDs são genéricos de menu.
+- Alvo do logo: `title_logo` não é clicável; o ancestral clicável é `action_bar_title_view`. `ACTION_CLICK` não foi testado (toques por `adb input`).
+- Feed Following: **sem `title_logo`, `main_feed_action_bar` e `tab_bar`**; tem `action_bar_title`, `action_bar_button_back`. Voltar: o logo reaparece.
+- Para você rolado um deslize: `title_logo` e `main_feed_action_bar` somem; `feed_tab` continua selecionado.
+- Não visto: perfil aberto pela grade, páginas de hashtag e áudio, menu em português.
+- Implementação (2026-12-12): `ACTION_CLICK` funcionou no campo de busca, no logo (ancestral) e no item do menu; gestos não foram necessários. Do toque à tela nova na árvore: campo 516 a 940 ms, logo ao menu 270 a 591 ms, item ao Following 535 a 663 ms (p90 cerca de 940 ms), daí `ESPERA_CLIQUE_MS = 1900`. Buscas recentes abertas (resultados sem barra de abas) não são reconhecidas como grade.

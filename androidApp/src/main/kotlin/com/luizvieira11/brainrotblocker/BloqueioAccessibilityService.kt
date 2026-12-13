@@ -16,7 +16,9 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import com.luizvieira11.brainrotblocker.deteccao.ESPERA_CLIQUE_MS
 import com.luizvieira11.brainrotblocker.deteccao.EstadoVideo
 import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.deteccao.classificarPorIds
@@ -26,16 +28,17 @@ import com.luizvieira11.brainrotblocker.deteccao.pacotesMonitorados
 import com.luizvieira11.brainrotblocker.deteccao.trocaDeVideo
 import com.luizvieira11.brainrotblocker.deteccao.vencerTrocado
 import com.luizvieira11.brainrotblocker.regras.Acao
-import com.luizvieira11.brainrotblocker.regras.EstadoSaida
+import com.luizvieira11.brainrotblocker.regras.EstadoServico
 import com.luizvieira11.brainrotblocker.regras.INTERVALO_MINIMO_ACAO_MS
 import com.luizvieira11.brainrotblocker.regras.JANELA_EVENTOS_MS
+import com.luizvieira11.brainrotblocker.regras.ModoExplorar
 import com.luizvieira11.brainrotblocker.regras.RECURSOS_FIXOS
 import com.luizvieira11.brainrotblocker.regras.Recurso
 import com.luizvieira11.brainrotblocker.regras.atrasoLeitura
-import com.luizvieira11.brainrotblocker.regras.decidir
+import com.luizvieira11.brainrotblocker.regras.configuracaoDeTeste
 import com.luizvieira11.brainrotblocker.regras.encerraProcesso
 import com.luizvieira11.brainrotblocker.regras.leituraVale
-import com.luizvieira11.brainrotblocker.regras.resolverSaida
+import com.luizvieira11.brainrotblocker.regras.passo
 import com.luizvieira11.brainrotblocker.regras.textoMensagem
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
@@ -51,7 +54,15 @@ class BloqueioAccessibilityService : AccessibilityService() {
     // DESIGN 5.8: a mensagem falhar não desfaz a ação nem derruba o serviço.
     private val escopo = MainScope() + CoroutineExceptionHandler { _, _ -> }
     private val handler = Handler(Looper.getMainLooper())
-    private var estadoSaida = EstadoSaida()
+    // RN-06, RN-10 e RN-11. Só a thread principal.
+    private var estado = EstadoServico()
+
+    // Fixados ao conectar; a thread `leitor` os lê.
+    @Volatile
+    private var recursos = RECURSOS_FIXOS
+
+    @Volatile
+    private var modo = ModoExplorar.SO_BUSCA
 
     // RN-09. Só a thread principal.
     private var video = EstadoVideo()
@@ -84,9 +95,12 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         exportando = exportaArvore(BuildConfig.DEBUG, File(filesDir, "exportar_arvore").exists())
+        val (ligados, modoExplorar) = configuracaoDeTeste(BuildConfig.DEBUG, filesDir.list().orEmpty().toSet())
+        recursos = ligados
+        modo = modoExplorar
         // RN-12. O modo captura observa todos os apps conhecidos.
-        val recursos = if (exportando) Recurso.entries.toSet() else RECURSOS_FIXOS
-        serviceInfo = serviceInfo.apply { packageNames = pacotesMonitorados(recursos).toTypedArray() }
+        val monitorados = if (exportando) Recurso.entries.toSet() else ligados
+        serviceInfo = serviceInfo.apply { packageNames = pacotesMonitorados(monitorados).toTypedArray() }
     }
 
     // RN-12: uma leitura por vez. Evento durante a leitura vira uma só, 250 ms depois do fim dela.
@@ -152,17 +166,21 @@ class BloqueioAccessibilityService : AccessibilityService() {
         val pacote = raiz.packageName?.toString().orEmpty()
         // RN-12: uma busca por ID (feita no processo do app) em vez de ler a árvore inteira.
         val idsInicioMs = SystemClock.elapsedRealtime()
-        val tela = classificarPorIds(pacote) { id ->
+        // Os nós achados servem para o toque (RN-10, RN-11) sem nova busca.
+        val nos = mutableMapOf<String, List<AccessibilityNodeInfo>>()
+        val tela = classificarPorIds(pacote, recursos) { id ->
             val visiveis = raiz.findAccessibilityNodeInfosByViewId(id).filter { it.isVisibleToUser }
-            if (visiveis.isEmpty()) null else visiveis.any { it.isSelected }
+            if (visiveis.isEmpty()) return@classificarPorIds null
+            nos[id] = visiveis
+            visiveis.any { it.isSelected }
         }
         val idsMs = SystemClock.elapsedRealtime() - idsInicioMs
         // Só tempos e tipo de ação: nada de pacote, ID ou texto (RN-14).
         if (BuildConfig.DEBUG) Log.d(ETIQUETA, "fila=${inicioMs - agendadaParaMs}ms raiz=${raizMs}ms ids=${idsMs}ms")
-        handler.post { if (leituraVale(inicioMs, estadoSaida.ultimaAcaoMs)) sair(pacote, tela, inicioMs) }
+        handler.post { if (leituraVale(inicioMs, estado.saida.ultimaAcaoMs)) sair(pacote, tela, nos, inicioMs) }
     }
 
-    private fun sair(pacote: String, tela: Tela, inicioMs: Long) {
+    private fun sair(pacote: String, tela: Tela, nos: Map<String, List<AccessibilityNodeInfo>>, inicioMs: Long) {
         // Uma leitura pode terminar depois do onDestroy; as duas rodam na thread principal.
         if (destruido) return
         video = lerVideo(vencerTrocado(video, inicioMs, ultimaLeituraValidaMs), tela, inicioMs)
@@ -171,12 +189,19 @@ class BloqueioAccessibilityService : AccessibilityService() {
         if (video.trocaMs != null) synchronized(agenda) {
             if (!leitura.hasMessages(AVALIAR)) agendar(JANELA_EVENTOS_MS)
         }
-        val (acao, estado) = resolverSaida(
-            estadoSaida,
-            decidir(RECURSOS_FIXOS, pacote, tela, video.trocado),
+        var ok: Boolean? = null
+        val (acao, novo) = passo(
+            estado,
+            recursos,
+            modo,
+            pacote,
+            tela,
+            nos.mapValues { (_, achados) -> achados.map { it.isSelected } },
+            video.trocado,
+            inicioMs,
             SystemClock.elapsedRealtime(),
-        )
-        estadoSaida = estado
+        ) { toque -> clicar(nos[toque.viewId]?.getOrNull(toque.indice)).also { ok = it } }
+        estado = novo
 
         val alvo = when (acao) {
             Acao.Nenhuma -> return
@@ -194,15 +219,27 @@ class BloqueioAccessibilityService : AccessibilityService() {
                 }
                 acao.alvo
             }
+            is Acao.Clicar -> acao.alvo
         }
-        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "acao=${acao::class.simpleName}")
+        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "acao=${acao::class.simpleName}" + ok?.let { " ok=$it" }.orEmpty())
         // Relê mesmo que não chegue outro evento, e só depois da trava de 400 ms (RN-06).
         synchronized(agenda) {
             leitura.removeMessages(AVALIAR)
             agendar(INTERVALO_MINIMO_ACAO_MS)
+            // Uma releitura a mais para ver se o toque trocou de tela, mesmo sem evento. Outro `what`:
+            // não segura as leituras por evento até lá.
+            if (acao is Acao.Clicar) {
+                leitura.removeMessages(RELER)
+                leitura.sendEmptyMessageDelayed(RELER, ESPERA_CLIQUE_MS)
+            }
         }
         escopo.launch { mostrarMensagem(textoMensagem(alvo)) }
     }
+
+    /** No nó ou até 3 níveis acima: o logo não é clicável, o avô dele é. */
+    private fun clicar(no: AccessibilityNodeInfo?): Boolean =
+        generateSequence(no) { it.parent }.take(4).firstOrNull { it.isClickable }
+            ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
     private fun mostrarMensagem(texto: String) {
         handler.removeCallbacks(sumirMensagem)
@@ -273,5 +310,6 @@ class BloqueioAccessibilityService : AccessibilityService() {
         const val FADE_MS = 200L
         const val MENSAGEM_MS = 2000L
         const val AVALIAR = 1
+        const val RELER = 2
     }
 }

@@ -7,6 +7,18 @@ import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
 // shortcut: configuração fixa; as telas da Etapa 7 substituem.
 val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS, Recurso.IG_REELS)
 
+/** RN-10 e RN-11 desligados de fábrica; [chaves] são os arquivos que os ligam para teste. */
+// shortcut: chaves de arquivo no debug até as telas da Etapa 7.
+fun configuracaoDeTeste(debug: Boolean, chaves: Set<String>): Pair<Set<Recurso>, ModoExplorar> {
+    if (!debug) return RECURSOS_FIXOS to ModoExplorar.SO_BUSCA
+    val tudo = "ig_explorar_tudo" in chaves
+    val extras = buildSet {
+        if (tudo || "ig_explorar" in chaves) add(Recurso.IG_EXPLORAR)
+        if ("ig_para_voce" in chaves) add(Recurso.IG_PARA_VOCE)
+    }
+    return RECURSOS_FIXOS + extras to if (tudo) ModoExplorar.TUDO else ModoExplorar.SO_BUSCA
+}
+
 const val INTERVALO_MINIMO_ACAO_MS = 400L
 
 const val JANELA_VOLTAS_MS = 1500L
@@ -34,6 +46,8 @@ fun decidir(
     pacote: String,
     tela: Tela = Tela.DESCONHECIDA,
     videoTrocado: Boolean = false,
+    acaoExplorar: Acao = Acao.Nenhuma,
+    acaoParaVoce: Acao = Acao.Nenhuma,
 ): Acao {
     val app = appDoPacote(pacote) ?: return Acao.Nenhuma
     return when {
@@ -42,6 +56,8 @@ fun decidir(
         tela == Tela.IG_REELS_ABA && Recurso.IG_REELS in recursos -> Acao.Voltar(Recurso.IG_REELS)
         tela == Tela.IG_REELS_VISUALIZADOR && videoTrocado && Recurso.IG_REELS in recursos ->
             Acao.Voltar(Recurso.IG_REELS)
+        tela == Tela.IG_EXPLORAR_GRADE && Recurso.IG_EXPLORAR in recursos -> acaoExplorar
+        tela == Tela.IG_FEED_PARA_VOCE && Recurso.IG_PARA_VOCE in recursos -> acaoParaVoce
         else -> Acao.Nenhuma
     }
 }

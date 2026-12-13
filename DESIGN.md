@@ -429,7 +429,7 @@ O que o app faz
 - Volta uma tela ou vai para a tela inicial.
 - No Android 13 ou anterior, também encerra em segundo plano o app
   que você bloqueou inteiro.
-- No feed "Para você", toca em "Seguindo".
+- No feed inicial, toca no logo do Instagram e em "Seguindo".
 - No Explorar, se você escolher "Só busca", toca no campo de busca.
 - Mostra uma mensagem curta na parte de baixo da tela.
 

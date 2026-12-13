@@ -45,3 +45,8 @@
 - 2026-12-12: RN-11 reescrita na spec (logo do feed, depois "Seguindo"; sem o logo não age; menu sem a opção fecha com voltar, uma vez). **Por quê:** o Instagram não tem mais a aba "Para você" e a regra antiga tiraria a pessoa do app. Aprovado pelo usuário.
 - 2026-12-12: aprovada a troca da linha do Instagram no teste `RN-12 so busca os IDs do proprio app` (inclui `clips_viewer_view_pager`); só essa linha. **Por quê:** o visualizador precisa ser reconhecido para a RN-09.
 - 2026-12-12: apagado, com aprovação do usuário, o teste `RN-09 abas horizontais nao sao troca`. **Por quê:** repetia `RN-09 abrir o video nao e troca`; as abas são cobertas pelos eventos reais.
+- 2026-12-12: Etapa 5: "Explorar" e "Para você" são ligados para teste por arquivos-chave (`ig_explorar`, `ig_explorar_tudo`, `ig_para_voce`), só no build debug. **Por quê:** as telas de configuração só chegam na Etapa 7 e o release não pode ligar nada sem a pessoa escolher.
+- 2026-12-12: `canPerformGestures` e `dispatchGesture` só se o `ACTION_CLICK` não abrir o menu (não foi preciso: não entraram). **Por quê:** não pedir capacidade de Acessibilidade sem necessidade.
+- 2026-12-12: único acréscimo em teste existente: fixtures novas na lista `fixtures` de `ClassificadorInstagramTest`. **Por quê:** as árvores novas passam pelas mesmas guardas (limpeza RN-14 e classificação) sem mudar expectativa.
+- 2026-12-12: "Seguindo" é achado pela posição (item 0 de 2; outra quantidade = menu sem a opção). **Por quê:** não depende do idioma nem lê texto da tela.
+- 2026-12-12: "Bloquear tudo" não bloqueia a busca aberta direto (sem passar pela grade). **Por quê:** o problema é a grade de vídeos; bloquear a busca pede outro sinal e pode jogar a pessoa na tela inicial.

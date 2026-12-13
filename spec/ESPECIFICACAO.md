@@ -68,7 +68,7 @@ Um `AccessibilityService` recebe eventos (`TYPE_WINDOW_STATE_CHANGED`, `TYPE_WIN
 | Aba Reels | ID da aba (artigo cita `tab_clips` **[NV]**) + visualizador de clips | Alta; artigo afirma que o Instagram muda IDs com frequência. |
 | Reel aberto fora da aba Reels (Explorar, busca, Direct, perfil, feed) | Visualizador de clips; primeiro vídeo liberado, troca de item (rolagem do pager) dispara "voltar" | **Muito alta [NV].** Pode ser inviável se o Instagram não expuser a troca de item. |
 | Explorar | Grade do Explorar sem busca digitada; no modo "Só busca", tocar no campo de busca | Alta. A busca fica dentro da aba Explorar; separar "grade" de "resultado de busca" depende da árvore real **[NV]**. |
-| Feed "Para você" | Aba/alternador "Para você" selecionado na tela inicial | Alta e dependente de idioma (texto "Para você"/"For you"). Ação proposta: clicar em "Seguindo"; se não achar, voltar **[NV]**. |
+| Feed "Para você" | Logo do Instagram visível no topo do feed inicial | Alta. Ação: tocar no logo e em "Seguindo" no menu (RN-11) **[NV]**. |
 | App inteiro | Pacote em primeiro plano | Baixa. |
 
 Continua liberado: Direct, perfis, stories, busca, publicações de quem a pessoa segue e um vídeo por vez (RN-09).
@@ -175,7 +175,7 @@ Os apps-alvo atualizam com frequência e os IDs mudam. Mitigação (RN-13): o cl
      - Volta uma tela ou vai para a tela inicial.
      - No Android 13 ou anterior, também encerra em segundo plano o app
        que você bloqueou inteiro.
-     - No feed "Para você", toca em "Seguindo".
+     - No feed inicial, toca no logo do Instagram e em "Seguindo".
      - No Explorar, se você escolher "Só busca", toca no campo de busca.
      - Mostra uma mensagem curta na parte de baixo da tela.
 
