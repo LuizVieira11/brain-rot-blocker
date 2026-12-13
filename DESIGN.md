@@ -547,12 +547,15 @@ Folha inferior a partir de "Pausar" na Início.
 Pausar a proteção
 Por quanto tempo?
 [ 5 min ] [ 15 min ] [ 30 min ]     chips, um selecionado
+Restam hoje: 5 min: 1, 15 min: 0, 30 min: 1
 Durante a pausa, os apps não são bloqueados. Sites continuam protegidos.
                           [ Pausar 15 min ]
 ```
 - Se há senha de controle: o botão leva à tela de pedir senha (5.7) antes de pausar.
 - Ativa: Início no estado "Pausada" + notificação contínua "Pausado até 14:35" com ação "Retomar".
-- **Desativado**: 3 pausas no dia → chips desabilitados, texto "Você já usou as pausas de hoje".
+- Vem selecionada a de 15 min ou, se ela acabou, a primeira com pausa restante; chip sem pausa restante fica desabilitado.
+- Sem limite: no lugar de "Restam hoje" aparece "Sem limite".
+- **Desativado**: sem pausa restante em nenhuma duração → chips desabilitados, "Você já usou as pausas de hoje"; todas as quantidades em 0 → "As pausas estão desligadas. Mude isso nos Ajustes."
 
 ### 5.6 Proteção de sites
 
@@ -620,6 +623,7 @@ caractere especial.
                      [ Definir senha ]
 ```
 - Erro: "As senhas não são iguais" ou o requisito que falta (4.9). Sucesso: snackbar "Senha definida" + tela segue para Início.
+- Com senha definida, a tela só abre depois de digitar a senha atual, mesmo com a sessão liberada; Trocar e Remover não pedem de novo. Sair do app fecha a tela.
 
 **Pedir** (tela inteira, ao tentar desligar, pausar, editar, mudar ajustes de proteção)
 ```
@@ -631,6 +635,7 @@ Para pausar a proteção por 15 min.        (diz o que vai acontecer)
                     [ Confirmar ]
 Esqueci a senha
 ```
+- Outro motivo: "Para permitir mais pausas."
 - Erro: 4.9 (tentativas, espera crescente com `lock_clock` e contagem).
 
 **Esquecida (espera)**
@@ -672,6 +677,7 @@ Não há tela de bloqueio: o app volta sozinho (ou vai para a tela inicial) e mo
 ← Ajustes
 Proteção
   [shield_lock] Senha de controle          Definida   >
+  [pause_circle] Pausas                     3 por dia  >
   [language] Proteção de sites           DNS privado  >
   [admin_panel_settings] Dificultar desinstalação  [==(o)]
      Para desinstalar, é preciso antes desativar o administrador do
@@ -688,7 +694,8 @@ Sobre
   [help] Ajuda e limitações                            >
   [info] Versão 1.0.0 · Privacidade                    >
 ```
-- Itens de Proteção pedem a senha antes de abrir, se houver senha.
+- Itens de Proteção pedem a senha antes de abrir, se houver senha, exceto Pausas: abre livre e só pede a senha ao salvar um aumento ou "Sem limite".
+- **Pausas** (diálogo "Pausas por dia"): uma linha por duração (5, 15, 30 min) com [remove] n [add], de 0 a 5; chave "Sem limite" (ligada, as linhas somem e aparece em `warning` "Sem limite, a pausa pode virar uso constante e o bloqueio deixa de funcionar."); com senha, o texto "Diminuir é livre. Aumentar ou ligar Sem limite pede a senha."; [Cancelar] [Salvar]. Valor na linha: "N por dia", "Desligadas" ou "Sem limite".
 - Item com problema: valor em `warning` com ícone.
 - **Desativado**: "Dificultar desinstalação" desabilitado enquanto não houver senha ("Defina uma senha primeiro").
 - **Histórico**: pede a senha; lista até 100 eventos com data e hora (Acessibilidade desligada, admin desativado, ajuste de hora, DNS ou VPN desligados, navegadores bloqueados, app desbloqueado por detecção quebrada, espera de senha iniciada). Vazio: "Nenhum evento".

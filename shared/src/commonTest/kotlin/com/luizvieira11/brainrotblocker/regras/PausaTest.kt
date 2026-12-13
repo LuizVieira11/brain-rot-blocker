@@ -42,13 +42,13 @@ class PausaTest {
 
     @Test
     fun `RN-27 recusa pausar de novo durante a pausa`() {
-        assertNull(pausar(assertNotNull(pausar(EstadoTempo(), 5, 1)), 5, 1))
+        assertNull(pausar(assertNotNull(pausar(EstadoTempo(), 5, 1)), 15, 1))
     }
 
     @Test
     fun `RN-27 quarta pausa do dia negada e o dia seguinte libera`() {
         var tempo = EstadoTempo()
-        repeat(3) { tempo = retomar(assertNotNull(pausar(tempo, 5, 1), "pausa ${it + 1}")) }
+        listOf(5, 15, 30).forEach { tempo = retomar(assertNotNull(pausar(tempo, it, 1), "pausa de $it")) }
         assertEquals(3, tempo.pausasHoje)
         assertNull(pausar(tempo, 5, 1))
         assertNull(pausar(tempo, 5, 0), "data que volta não renova as pausas")

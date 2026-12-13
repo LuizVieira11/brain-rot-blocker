@@ -1,4 +1,4 @@
-# Roteiro de teste no Motorola: Etapas 6 e 7
+# Roteiro de teste no Motorola: Etapas 6 a 8
 
 As partes A e B são o que nunca passou no seu aparelho. A parte C repete em versão curta o que você já aprovou em 13/12 (Etapas 2 a 5), porque o serviço mudou. Marque `[x]` o que passou; no que falhar, anote o que aconteceu e a hora.
 
@@ -128,6 +128,11 @@ Para anotar o tempo do hash, o log precisa estar gravando. Use uma senha que voc
 - [ ] Com o administrador ativo, anotar se "Limpar dados" e "Forçar parada" ficam desabilitados: ______
 - [ ] Desativar o administrador nas Configurações: aparece o aviso sobre quem guarda a senha.
 - [ ] TalkBack anuncia a contagem de espera; fonte a 200% e tema escuro sem cortes.
+- [ ] Depois de abrir o Histórico com a senha, tocar em "Senha de controle": pede a senha de novo. Home e voltar: está nos Ajustes.
+- [ ] "Senha de controle": digitar a senha certa, Confirmar e Home na hora. Ao voltar: está nos Ajustes, e abrir de novo pede a senha.
+- [ ] Ajustes > Pausas: diminuir não pede senha; aumentar ou ligar "Sem limite" pede.
+- [ ] Folha de pausa: mostra as restantes por duração; usada a de 15, vem selecionada a de 5; tudo em 0 diz que estão desligadas.
+- [ ] Reiniciar durante uma pausa: a contagem e o uso do dia continuam.
 - [ ] No fim, remover a senha e desativar o administrador.
 
 ## Ao terminar

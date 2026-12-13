@@ -6,18 +6,21 @@ import kotlin.test.assertNull
 
 class PausaInicioTest {
 
-    private fun usadas(vezes: Int) = EstadoTempo(pausasHoje = vezes, diaPausas = 10)
+    private fun usadas(vararg minutos: Int) =
+        EstadoTempo(pausasHoje = minutos.size, pausasPorDuracao = minutos.associate { it to 1 }, diaPausas = 10)
+
+    private fun restam(cinco: Int, quinze: Int, trinta: Int) = mapOf(5 to cinco, 15 to quinze, 30 to trinta)
 
     @Test
-    fun `RN-27 restam 3, 2, 1 e 0 pausas`() {
-        assertEquals(3, pausasRestantes(EstadoTempo(), 10))
-        assertEquals(listOf(3, 2, 1, 0), (0..3).map { pausasRestantes(usadas(it), 10) })
+    fun `RN-27 restam as pausas de cada duracao`() {
+        assertEquals(restam(1, 1, 1), pausasRestantes(EstadoTempo(), 10))
+        assertEquals(restam(1, 0, 1), pausasRestantes(usadas(15), 10))
     }
 
     @Test
-    fun `RN-27 dia novo volta a 3 e data que volta nao renova`() {
-        assertEquals(3, pausasRestantes(usadas(3), 11))
-        assertEquals(0, pausasRestantes(usadas(3), 9))
+    fun `RN-27 dia novo volta a 1 de cada e data que volta nao renova`() {
+        assertEquals(restam(1, 1, 1), pausasRestantes(usadas(5, 15, 30), 11))
+        assertEquals(restam(0, 0, 0), pausasRestantes(usadas(5, 15, 30), 9))
     }
 
     @Test

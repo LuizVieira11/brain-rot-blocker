@@ -53,6 +53,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import brainrotblocker.shared.generated.resources.*
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.CotaPausas
 import com.luizvieira11.brainrotblocker.regras.DIA_MS
 import com.luizvieira11.brainrotblocker.regras.DURACOES_PAUSA_MIN
 import com.luizvieira11.brainrotblocker.regras.EstadoGeral
@@ -73,6 +74,7 @@ import com.luizvieira11.brainrotblocker.regras.estadoGeral
 import com.luizvieira11.brainrotblocker.regras.fimDaPausaEpoch
 import com.luizvieira11.brainrotblocker.regras.pausaAtiva
 import com.luizvieira11.brainrotblocker.regras.pausar
+import com.luizvieira11.brainrotblocker.regras.pausasDesligadas
 import com.luizvieira11.brainrotblocker.regras.pausasRestantes
 import com.luizvieira11.brainrotblocker.regras.problemas
 import com.luizvieira11.brainrotblocker.regras.proximaMudanca
@@ -142,8 +144,9 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
     fun pausarPor(minutos: Int) {
         val agora = sistema.agoraEpochMs()
         val offset = sistema.offsetFusoMin(agora)
+        val cota = sistema.lerConfig()?.pausas ?: CotaPausas()
         // Ler, alterar e gravar sem suspender.
-        val novo = pausar(sistema.tempoAtual(), minutos, dataLocal(agora, offset).dia) ?: return
+        val novo = pausar(sistema.tempoAtual(), minutos, dataLocal(agora, offset).dia, cota) ?: return
         sistema.salvarTempo(novo)
         volta++
         val fim = fimDaPausaEpoch(novo, agora) ?: return
@@ -230,9 +233,10 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
     }
 
     if (folhaAberta) {
-        val restantes = pausasRestantes(painel.tempo, dataLocal(painel.agoraEpochMs, painel.offsetFusoMin).dia)
+        val dia = dataLocal(painel.agoraEpochMs, painel.offsetFusoMin).dia
+        val restantes = pausasRestantes(painel.tempo, dia, config.pausas)
         ModalBottomSheet(onDismissRequest = { folhaAberta = false }, shape = MaterialTheme.shapes.large) {
-            FolhaPausa(restantes) { minutos ->
+            FolhaPausa(restantes, pausasDesligadas(config.pausas)) { minutos ->
                 folhaAberta = false
                 estado.minutosPausa = minutos
                 estado.pedir(Operacao.PAUSAR, sistema) { pausarPor(minutos) }
@@ -503,10 +507,14 @@ private fun CartaoBloqueio(sistema: Sistema, painel: Painel, aoEditar: () -> Uni
     }
 }
 
-/** DESIGN 5.5. */
+/** DESIGN 5.5. [restantes] nulo é sem limite. */
 @Composable
-private fun FolhaPausa(restantes: Int, aoPausar: (Int) -> Unit) {
-    var minutos by rememberSaveable { mutableIntStateOf(15) }
+private fun FolhaPausa(restantes: Map<Int, Int>?, desligadas: Boolean, aoPausar: (Int) -> Unit) {
+    fun livre(opcao: Int) = restantes == null || (restantes[opcao] ?: 0) > 0
+    var escolhida by rememberSaveable { mutableIntStateOf(15) }
+    // A preferida é 15; esgotada, a primeira com pausa restante.
+    val minutos = if (livre(escolhida)) escolhida else DURACOES_PAUSA_MIN.firstOrNull(::livre) ?: escolhida
+    val alguma = DURACOES_PAUSA_MIN.any(::livre)
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 8.dp),
@@ -517,23 +525,38 @@ private fun FolhaPausa(restantes: Int, aoPausar: (Int) -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DURACOES_PAUSA_MIN.forEach { opcao ->
                 FilterChip(
-                    selected = opcao == minutos,
-                    onClick = { minutos = opcao },
+                    selected = opcao == minutos && livre(opcao),
+                    onClick = { escolhida = opcao },
                     label = { Text(stringResource(Res.string.minutos, opcao)) },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    enabled = restantes > 0,
+                    enabled = livre(opcao),
                 )
             }
         }
+        if (alguma) {
+            val saldo = if (restantes == null) {
+                stringResource(Res.string.sem_limite)
+            } else {
+                val partes = restantes.map { (opcao, vezes) -> stringResource(Res.string.pausa_restante, opcao, vezes) }
+                stringResource(Res.string.restam_hoje, partes.joinToString())
+            }
+            Text(saldo, style = MaterialTheme.typography.bodyMedium)
+        }
         Text(
-            stringResource(if (restantes > 0) Res.string.pausa_explica else Res.string.pausas_esgotadas),
+            stringResource(
+                when {
+                    alguma -> Res.string.pausa_explica
+                    desligadas -> Res.string.pausas_desligadas_folha
+                    else -> Res.string.pausas_esgotadas
+                },
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
         BotaoGradiente(
             stringResource(Res.string.pausar_minutos, minutos),
             { aoPausar(minutos) },
             Modifier.fillMaxWidth(),
-            habilitado = restantes > 0,
+            habilitado = livre(minutos),
         )
     }
 }

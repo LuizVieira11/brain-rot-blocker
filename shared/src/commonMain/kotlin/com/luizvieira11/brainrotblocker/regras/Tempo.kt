@@ -8,7 +8,7 @@ private const val ZERAMENTO_SUSPEITO_MS = 20 * 60 * MINUTO_MS
 private const val SUSPEITA_MS = DIA_MS
 private const val TOLERANCIA_HORA_MS = 2 * MINUTO_MS
 val DURACOES_PAUSA_MIN = setOf(5, 15, 30)
-private const val PAUSAS_POR_DIA = 3
+const val MAX_PAUSAS_POR_DURACAO = 5
 
 data class DataLocal(val dia: Long, val diaSemana: DiaSemana, val minuto: Int, val msDesdeMeiaNoite: Long)
 
@@ -46,6 +46,7 @@ data class EstadoTempo(
     val bootCount: Int? = null,
     val pausaAteTma: Long? = null,
     val pausasHoje: Int = 0,
+    val pausasPorDuracao: Map<Int, Int> = emptyMap(),
     val diaPausas: Long? = null,
     val consumoDia: Long? = null,
     val consumoMs: Long = 0,
@@ -107,17 +108,18 @@ fun pausaAtiva(tempo: EstadoTempo): Boolean = tempo.pausaAteTma != null && tempo
 
 private fun diaNovo(tempo: EstadoTempo, hoje: Long): Boolean = tempo.diaPausas == null || hoje > tempo.diaPausas
 
-private fun pausasUsadas(tempo: EstadoTempo, hoje: Long): Int = if (diaNovo(tempo, hoje)) 0 else tempo.pausasHoje
-
-/** RN-27: null é recusa. Data que volta não renova as 3 do dia (como na RN-31). */
-fun pausar(tempo: EstadoTempo, minutos: Int, hoje: Long): EstadoTempo? {
+/** RN-27: null é recusa. Data que volta não renova as pausas do dia (como na RN-31). */
+fun pausar(tempo: EstadoTempo, minutos: Int, hoje: Long, cota: CotaPausas = CotaPausas()): EstadoTempo? {
     if (minutos !in DURACOES_PAUSA_MIN || pausaAtiva(tempo)) return null
-    val usadas = pausasUsadas(tempo, hoje)
-    if (usadas >= PAUSAS_POR_DIA) return null
+    val novo = diaNovo(tempo, hoje)
+    val usadas = if (novo) emptyMap() else tempo.pausasPorDuracao
+    val desta = usadas[minutos] ?: 0
+    if (!cota.semLimite && desta >= (cota.porDuracao[minutos] ?: 0)) return null
     return tempo.copy(
         pausaAteTma = tempo.tma + minutos * MINUTO_MS,
-        pausasHoje = usadas + 1,
-        diaPausas = if (diaNovo(tempo, hoje)) hoje else tempo.diaPausas,
+        pausasHoje = (if (novo) 0 else tempo.pausasHoje) + 1,
+        pausasPorDuracao = usadas + (minutos to desta + 1),
+        diaPausas = if (novo) hoje else tempo.diaPausas,
     )
 }
 
@@ -164,6 +166,8 @@ fun EstadoTempo.paraMapa(): Map<String, Long> = listOfNotNull(
     bootCount?.let { "bootCount" to it.toLong() },
     pausaAteTma?.let { "pausaAteTma" to it },
     "pausasHoje" to pausasHoje.toLong(),
+    *pausasPorDuracao.filterValues { it > 0 }.map { (minutos, usadas) -> "pausasPorDuracao$minutos" to usadas.toLong() }
+        .toTypedArray(),
     diaPausas?.let { "diaPausas" to it },
     consumoDia?.let { "consumoDia" to it },
     "consumoMs" to consumoMs,
@@ -177,6 +181,9 @@ fun estadoTempoDeMapa(mapa: Map<String, Long>): EstadoTempo = EstadoTempo(
     bootCount = mapa["bootCount"]?.toInt(),
     pausaAteTma = mapa["pausaAteTma"],
     pausasHoje = mapa["pausasHoje"]?.toInt() ?: 0,
+    pausasPorDuracao = DURACOES_PAUSA_MIN.mapNotNull { minutos ->
+        mapa["pausasPorDuracao$minutos"]?.let { minutos to it.toInt() }
+    }.toMap(),
     diaPausas = mapa["diaPausas"],
     consumoDia = mapa["consumoDia"],
     consumoMs = mapa["consumoMs"] ?: 0,
@@ -184,9 +191,21 @@ fun estadoTempoDeMapa(mapa: Map<String, Long>): EstadoTempo = EstadoTempo(
     suspeitoAteTma = mapa["suspeitoAteTma"],
 )
 
-/** RN-27. */
-fun pausasRestantes(tempo: EstadoTempo, hoje: Long): Int =
-    (PAUSAS_POR_DIA - pausasUsadas(tempo, hoje)).coerceAtLeast(0)
+/** RN-27: quantas restam hoje de cada duração; nulo é sem limite. */
+fun pausasRestantes(tempo: EstadoTempo, hoje: Long, cota: CotaPausas = CotaPausas()): Map<Int, Int>? {
+    if (cota.semLimite) return null
+    val usadas = if (diaNovo(tempo, hoje)) emptyMap() else tempo.pausasPorDuracao
+    return DURACOES_PAUSA_MIN.associateWith { ((cota.porDuracao[it] ?: 0) - (usadas[it] ?: 0)).coerceAtLeast(0) }
+}
+
+fun cotaValida(cota: CotaPausas): Boolean =
+    cota.porDuracao.keys == DURACOES_PAUSA_MIN && cota.porDuracao.values.all { it in 0..MAX_PAUSAS_POR_DURACAO }
+
+fun pausasDesligadas(cota: CotaPausas): Boolean = !cota.semLimite && cota.porDuracao.values.all { it == 0 }
+
+/** RN-41: só diminuir é livre. */
+fun pausasExigemSenha(antes: CotaPausas, depois: CotaPausas): Boolean = !antes.semLimite &&
+    (depois.semLimite || depois.porDuracao.any { (minutos, vezes) -> vezes > (antes.porDuracao[minutos] ?: 0) })
 
 /** Fim da pausa em hora de relógio, para mostrar; a pausa em si é medida em TMA (RN-27). */
 fun fimDaPausaEpoch(tempo: EstadoTempo, agoraEpochMs: Long): Long? {

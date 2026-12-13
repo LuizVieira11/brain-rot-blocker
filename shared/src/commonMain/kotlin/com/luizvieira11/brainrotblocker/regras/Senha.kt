@@ -84,12 +84,13 @@ fun sessaoLiberada(liberadoAteTma: Long?, tma: Long): Boolean = liberadoAteTma !
 
 /** RN-41, RN-27, RN-16, RN-44 e RN-46. */
 enum class Operacao(val exigeSenha: Boolean) {
-    SALVAR_BLOQUEIO(true), PAUSAR(true), DESLIGAR_ADMIN(true), SENHA(true), HISTORICO(true),
+    SALVAR_BLOQUEIO(true), PAUSAR(true), DESLIGAR_ADMIN(true), SENHA(true), HISTORICO(true), PAUSAS(true),
     RETOMAR(false), CANCELAR_ESPERA(false), DESBLOQUEAR_QUEBRADO(false), LIGAR_ADMIN(false),
 }
 
+/** RN-42: trocar ou remover a senha não aproveita a sessão liberada. */
 fun pedeSenha(op: Operacao, temSenha: Boolean, liberadoAteTma: Long?, tma: Long): Boolean =
-    op.exigeSenha && temSenha && !sessaoLiberada(liberadoAteTma, tma)
+    op.exigeSenha && temSenha && (op == Operacao.SENHA || !sessaoLiberada(liberadoAteTma, tma))
 
 /** RN-41: só ligar mais é livre. [antes] é o rascunho do início da edição, não o salvo. */
 fun edicaoExigeSenha(antes: ConfigBloqueio, depois: ConfigBloqueio): Boolean =

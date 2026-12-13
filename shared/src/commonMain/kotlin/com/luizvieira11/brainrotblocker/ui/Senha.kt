@@ -145,13 +145,12 @@ fun SenhaTela(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
 
     fun definir() {
         if (ocupado || !senhaValida(senha, repetida)) return
-        estado.pedir(Operacao.SENHA, sistema) {
-            ocupado = true
-            escopo.launch {
-                sistema.salvarSenha(sistema.criarSenha(senha))
-                estado.senhaCriada = !tinhaSenha
-                estado.fluxo = estado.fluxo.avancar()
-            }
+        // RN-42: com senha definida, esta tela só abre depois dela.
+        ocupado = true
+        escopo.launch {
+            sistema.salvarSenha(sistema.criarSenha(senha))
+            estado.senhaCriada = !tinhaSenha
+            estado.fluxo = estado.fluxo.avancar()
         }
     }
 
@@ -195,10 +194,8 @@ fun SenhaTela(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         if (tinhaSenha) {
             TextButton(
                 onClick = {
-                    estado.pedir(Operacao.SENHA, sistema) {
-                        sistema.salvarSenha(EstadoSenha())
-                        aoVoltar()
-                    }
+                    sistema.salvarSenha(EstadoSenha())
+                    aoVoltar()
                 },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(Res.string.remover_senha)) }
@@ -251,6 +248,7 @@ fun PedirSenha(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
             Operacao.DESLIGAR_ADMIN -> stringResource(Res.string.para_desligar_admin)
             Operacao.SENHA -> stringResource(Res.string.para_senha)
             Operacao.HISTORICO -> stringResource(Res.string.para_historico)
+            Operacao.PAUSAS -> stringResource(Res.string.para_pausas)
             else -> null
         }
         if (motivo != null) Text(motivo, style = MaterialTheme.typography.bodyLarge)

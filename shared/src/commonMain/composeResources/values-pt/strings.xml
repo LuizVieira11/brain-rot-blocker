@@ -206,4 +206,16 @@
     <string name="evento_ajuste_hora">Hora ou fuso mudados à mão</string>
     <string name="evento_desbloqueio_quebrada">App desbloqueado por detecção quebrada</string>
     <string name="evento_esqueci">Espera de senha esquecida iniciada</string>
+    <string name="pausas">Pausas</string>
+    <string name="pausas_titulo">Pausas por dia</string>
+    <string name="pausas_por_dia">%1$d por dia</string>
+    <string name="pausas_desligadas">Desligadas</string>
+    <string name="sem_limite">Sem limite</string>
+    <string name="sem_limite_aviso">Sem limite, a pausa pode virar uso constante e o bloqueio deixa de funcionar.</string>
+    <string name="pausas_regra_senha">Diminuir é livre. Aumentar ou ligar Sem limite pede a senha.</string>
+    <string name="salvar">Salvar</string>
+    <string name="para_pausas">Para permitir mais pausas.</string>
+    <string name="restam_hoje">Restam hoje: %1$s</string>
+    <string name="pausa_restante">%1$d min: %2$d</string>
+    <string name="pausas_desligadas_folha">As pausas estão desligadas. Mude isso nos Ajustes.</string>
 </resources>

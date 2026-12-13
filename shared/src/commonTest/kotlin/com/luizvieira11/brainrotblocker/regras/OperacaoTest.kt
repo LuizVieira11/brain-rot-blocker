@@ -43,4 +43,10 @@ class OperacaoTest {
         assertFalse(pedeSenha(Operacao.PAUSAR, true, ate, 1))
         assertTrue(pedeSenha(Operacao.PAUSAR, true, ate, SESSAO_MS))
     }
+
+    @Test
+    fun `RN-42 trocar ou remover a senha pede a senha mesmo com a sessao liberada`() {
+        assertTrue(pedeSenha(Operacao.SENHA, true, liberarSessao(0), 1))
+        assertFalse(pedeSenha(Operacao.SENHA, false, liberarSessao(0), 1))
+    }
 }

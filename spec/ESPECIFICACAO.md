@@ -241,8 +241,8 @@ Navegação por estado em Compose, sem biblioteca. Retrato, claro e escuro, grad
 - Detecção possivelmente quebrada: botão para desbloquear só o app afetado, sem senha (RN-16).
 - Resumo do bloqueio, que é um só (itens e quando), com botão "Editar" (pede senha, se houver).
 - Limite diário: minutos restantes hoje.
-- Botão "Pausar" (pede senha, se houver) com durações (RN-27); durante a pausa, contagem regressiva e "Retomar agora".
-- Acesso a: Sites, Senha, Histórico (só com senha, RN-46), tema, idioma, Sobre/privacidade.
+- Botão "Pausar" (pede senha, se houver) com as durações e quantas restam hoje de cada uma, "Sem limite" ou "pausas desligadas" (RN-27); durante a pausa, contagem regressiva e "Retomar agora".
+- Acesso a: Sites, Senha, Pausas, Histórico (só com senha, RN-46), tema, idioma, Sobre/privacidade.
 
 ### 4.3 Sites
 - DNS Privado: hostname com botão "Copiar", passos ilustrados, botão "Abrir configurações", e ao voltar "Verificar" (RN-52) com o resultado em linguagem simples.
@@ -252,6 +252,7 @@ Navegação por estado em Compose, sem biblioteca. Retrato, claro e escuro, grad
 
 ### 4.4 Senha
 - Criar (duas vezes), trocar, remover, "Esqueci a senha" com contagem regressiva (RN-44).
+- Com senha definida, a tela só abre depois de digitar a senha atual, sempre, mesmo com a sessão liberada (RN-42); trocar e remover não pedem de novo. Sair do app fecha a tela.
 - Teclado de senha com aviso de tentativas restantes e tempo de espera (RN-43).
 
 ### 4.5 Fora do app
@@ -290,7 +291,7 @@ Convenções: **TMA** = tempo monotônico acumulado (RN-29), em ms, que só avan
 - **RN-24 Limite diário — efeito.** Em dia marcado, até o consumo do dia atingir o limite, nada é bloqueado; ao atingir, tudo o que está marcado fica bloqueado até a virada (RN-26). Com 1 min restante, uma mensagem pequena avisa uma vez: "Falta 1 minuto do seu limite de hoje" (em inglês, "1 minute left of today's limit").
 - **RN-25 Limite diário — contagem.** Conta o tempo com uma tela de item marcado em primeiro plano (no "app inteiro", qualquer tela daquele app) e tela do aparelho ligada. Amostra a cada 5 s enquanto houver tela contável; intervalo entre amostras > 30 s não conta. O consumo é persistido a cada amostra.
 - **RN-26 Virada do dia.** O consumo pertence à data local da amostra; à 00:00 local o consumo do novo dia começa em zero. Sessão que cruza a meia-noite: o que veio antes de 00:00 conta no dia anterior, o resto no novo dia. Limite esgotado às 23:50 libera às 00:00. Exceção: RN-30.
-- **RN-27 Pausa.** Durações 5, 15 ou 30 min. Medida em TMA (reiniciar o aparelho não a encerra; o tempo desligado não conta). Durante a pausa nada do bloqueio de apps vale. A pausa não afeta os sites (RN-57) nem libera os navegadores da RN-58. "Retomar agora" encerra na hora. Com senha definida, pausar exige senha. Máximo de 3 pausas por dia local. A pausa não consome o limite diário.
+- **RN-27 Pausa.** Durações 5, 15 ou 30 min. A pessoa escolhe quantas pausas de cada duração pode usar por dia local, de 0 a 5 de cada (todas em 0 desliga as pausas) ou "Sem limite" (quantas quiser, cada uma com uma dessas durações). "Sem limite" mostra o aviso de que isso pode virar uso constante e tornar o bloqueio ineficaz. Padrão: uma de cada (3 por dia). O que já foi usado no dia não zera ao mudar a configuração. Com senha definida, aumentar uma quantidade ou ligar "Sem limite" exige senha; diminuir é livre. Medida em TMA (reiniciar o aparelho não a encerra; o tempo desligado não conta). Durante a pausa nada do bloqueio de apps vale. A pausa não afeta os sites (RN-57) nem libera os navegadores da RN-58. "Retomar agora" encerra na hora. Com senha definida, pausar exige senha. A pausa não consome o limite diário.
 - **RN-28 Decisão.** `vigente = protecaoLigada && !pausaAtiva && (modo == SEMPRE || (modo == HORÁRIOS && algumaFaixaVale) || (modo == LIMITE_DIÁRIO && hojeMarcado && consumoHoje >= limite))`. Bloqueia a tela se `vigente` e a tela corresponde a item marcado (RN-05 a RN-11). A RN-58 é avaliada à parte.
 - **RN-29 Tempo monotônico acumulado.** A cada amostra ou evento, `TMA += max(0, elapsedRealtime − ultimoElapsed)` quando o `BOOT_COUNT` não mudou; no primeiro registro após reiniciar, `TMA += elapsedRealtime` (conta o tempo desde o boot, não o tempo desligado). TMA nunca diminui e é persistido.
 - **RN-30 Ajuste manual de hora ou fuso.** Ao receber mudança de hora com "Data e hora automáticas" desligado e discrepância `|Δparede − Δmonotônico| > 2 min`, ou mudança de fuso com "Fuso automático" desligado, o app marca "ajuste suspeito" por 24 h de TMA. Enquanto marcado: (a) o limite diário só zera por mudança de data se já passaram ≥ 20 h de TMA desde o último zeramento; (b) com senha definida, o modo HORÁRIOS passa a valer como SEMPRE. Mudanças com hora/fuso automáticos ligados (viagem, correção da rede) não marcam nada. Mudar a data para um dia não marcado do limite diário não é coberto (aceito).
@@ -300,8 +301,8 @@ Convenções: **TMA** = tempo monotônico acumulado (RN-29), em ms, que só avan
 
 ### 5.3 Senha de controle
 - **RN-40 Criação.** Opcional. Mínimo de 10 caracteres, com pelo menos uma letra, uma letra maiúscula, um número e um caractere especial (nem letra, nem dígito, nem espaço), digitada duas vezes iguais. Guardada como PBKDF2 (`PBKDF2WithHmacSHA256`), sal aleatório de 16 bytes, 120.000 iterações **[medir no aparelho mais fraco; reduzir se > 1 s]**. Nunca em texto puro, nunca em log.
-- **RN-41 O que exige senha.** Com senha definida, sem ela só dá para ligar mais bloqueios. Exigem senha: desligar chave, passar o Explorar de "Bloquear tudo" para "Só busca", trocar modo, editar faixas, limite ou dias, pausar, mudar método ou provedor de DNS, desligar a VPN pelo app, desligar o administrador pelo app, trocar ou remover a senha. São livres: ligar uma chave, passar o Explorar de "Só busca" para "Bloquear tudo", ligar a proteção, religar a VPN, "Retomar agora", "Cancelar espera" (RN-44), tema e idioma. Única exceção que desliga sem senha: RN-16.
-- **RN-42 Sessão liberada.** Senha correta libera edição por 5 min de TMA ou até o app sair do primeiro plano, o que vier antes.
+- **RN-41 O que exige senha.** Com senha definida, sem ela só dá para ligar mais bloqueios. Exigem senha: desligar chave, passar o Explorar de "Bloquear tudo" para "Só busca", trocar modo, editar faixas, limite ou dias, pausar, aumentar a quantidade de pausas ou ligar "Sem limite" (RN-27), mudar método ou provedor de DNS, desligar a VPN pelo app, desligar o administrador pelo app, trocar ou remover a senha. São livres: ligar uma chave, passar o Explorar de "Só busca" para "Bloquear tudo", ligar a proteção, religar a VPN, "Retomar agora", "Cancelar espera" (RN-44), diminuir pausas ou desligar "Sem limite", tema e idioma. Única exceção que desliga sem senha: RN-16.
+- **RN-42 Sessão liberada.** Senha correta libera edição por 5 min de TMA ou até o app sair do primeiro plano, o que vier antes. Remover ou trocar a senha sempre pede a senha atual, mesmo com a sessão liberada.
 - **RN-43 Tentativas.** As 4 primeiras erradas não têm espera; a 5ª errada gera espera de 1 min; cada erro seguinte dobra a espera (2, 4, 8... até 60 min). Durante a espera o campo fica desabilitado com contagem. Acerto zera. Contador e fim da espera são persistidos e medidos em TMA (reiniciar não zera nem encurta).
 - **RN-44 Esqueci a senha.** Inicia uma espera de 48 h de TMA (aparelho ligado). Durante a espera tudo segue bloqueado e a tela mostra o tempo restante e o aviso de que o tempo com o aparelho desligado não conta. Iniciar de novo não reinicia a contagem. Digitar a senha correta cancela. "Cancelar espera" também pode ser tocado sem senha, porque deixa a situação mais restrita (coerente com o `DESIGN.md` 5.7). Ao fim, a senha é removida, a configuração de bloqueio é mantida, e uma notificação avisa.
 - **RN-45 Administrador do dispositivo.** Oferecido depois de criar a senha (opcional). Ao pedir para desativar, o sistema mostra o texto de aviso do app ("Desativar permite desinstalar o BrainRotBlocker. Combine isso com quem guarda a senha."). O app não impede a desativação nem a desinstalação: desativado o administrador, desinstala normalmente.
@@ -339,11 +340,12 @@ Faixa(inicioMin: Int, fimMin: Int, dias: Set<DiaSemana>)
 MetodoSites = NENHUM | DNS_PRIVADO | VPN_LOCAL
 ConfigBloqueio(recursos: Set<Recurso>, modoExplorar, modo, faixas: List<Faixa>, limiteMin,
                diasLimite: Set<DiaSemana>, metodoSites, provedorId, listaPessoal: List<String>,
-               protecaoLigada)       // uma só instância: há um único bloqueio
+               protecaoLigada, pausas: CotaPausas)       // uma só instância: há um único bloqueio
+CotaPausas(porDuracao: Map<Int, Int>, semLimite: Boolean)   // RN-27: minutos → pausas por dia, 0 a 5; padrão 1/1/1
 Preferencia(tema: SISTEMA | CLARO | ESCURO)
 EstadoSites(jaFuncionou: Boolean, desligadoPorFora: Boolean)
 Evento(tipo, quandoEpochMs)          // histórico, máximo 100 (RN-46)
-EstadoTempo(tma, ultimoElapsed, bootCount, pausaAteTma?, pausasHoje, diaPausas,
+EstadoTempo(tma, ultimoElapsed, bootCount, pausaAteTma?, pausasHoje, pausasPorDuracao: Map<Int, Int>, diaPausas,
             consumoDia (data local), consumoMs, ultimoZeramentoTma, suspeitoAteTma?)
 EstadoSenha(hash?, sal?, iteracoes, algoritmo, errosSeguidos, esperaAteTma?, esqueciInicioTma?, liberadoAteTma?)
 SaudeDeteccao(por pacote: versionCode, tmaUltimaTelaReconhecida, tmaSemReconhecer, sessoesSemReconhecer, avisado)
@@ -452,15 +454,15 @@ Ordem: do mais simples ao mais difícil, respeitando as dependências. O risco a
 | RN-23/24 | 5 e 240 aceitos; 4 e 245 rejeitados; consumo = limite → bloqueia; limite − 1 ms → libera; dia não marcado → libera; nenhum dia rejeitado; aviso de 1 min sai uma vez, em pt e en (6) | Limite de 5 min |
 | RN-25 | amostras de 5 s somam; intervalo de 31 s não conta; tela desligada não conta (6) | Assistir até o limite |
 | RN-26 | sessão 23:58–00:03 → 2 min no dia 1, 3 min no dia 2; limite esgotado às 23:50 libera às 00:00 (6) | Virada com o app aberto |
-| RN-27 | pausa de 15 min sobrevive a reboot com TMA; Retomar encerra; 4ª pausa do dia negada; não consome o limite; exige senha quando definida (6/8) | Reiniciar durante a pausa |
+| RN-27 | pausa de 15 min sobrevive a reboot com TMA; Retomar encerra; pausa além da quantidade da duração negada e o dia seguinte libera; todas em 0 negam; "Sem limite" não nega; mudar a configuração não zera o usado; teto de 5 por duração; sem a chave nova vale 1/1/1; aumentar ou ligar "Sem limite" exige senha e diminuir não; não consome o limite; exige senha quando definida (6/8) | Reiniciar durante a pausa; configurar pausas em Ajustes |
 | RN-29 | TMA soma dentro do mesmo boot; boot novo soma só o elapsed; elapsed menor sem boot novo não subtrai (6) | — |
 | RN-30 | hora manual +3 h marca suspeito e não zera o limite; com hora automática não marca; após 24 h de TMA desmarca; com senha, HORÁRIOS vira SEMPRE (6) | Adiantar a hora para fugir do horário |
 | RN-31 | data local volta um dia → consumo não zera (6) | Mudar fuso para oeste |
 | RN-32 | estado "Desligado" quando o serviço não está ligado (7) | Desligar a Acessibilidade |
 | RN-33 | estado restaurado das preferências é igual ao salvo (7) | Reiniciar; atualizar o APK por cima |
 | RN-40 | 9 caracteres rejeitado e 10 aceito; falta de maiúscula, número ou especial rejeitada (cada uma); confirmação diferente rejeitada; hash ≠ senha; mesma senha com sal diferente gera hash diferente (8) | Tempo de criação no aparelho mais fraco |
-| RN-41 | ligar chave, Explorar para "Bloquear tudo", ligar proteção, religar VPN e Retomar sem senha; desligar chave, Explorar para "Só busca", trocar modo, dias e DNS exigem (8) | Etapa 8 |
-| RN-42 | 5 min de TMA expira; sair do app expira (8) | — |
+| RN-41 | ligar chave, Explorar para "Bloquear tudo", ligar proteção, religar VPN e Retomar sem senha; desligar chave, Explorar para "Só busca", trocar modo, dias e DNS exigem; aumentar pausas ou ligar "Sem limite" exigem e diminuir não (8) | Etapa 8 |
+| RN-42 | 5 min de TMA expira; sair do app expira; trocar ou remover a senha pede a senha mesmo com a sessão liberada; sair do app fecha a tela da senha (8) | — |
 | RN-43 | erros 1–4 sem espera; 5º → 1 min; 6º → 2 min; teto 60 min; acerto zera; reboot preserva (8) | Errar 6 vezes e reiniciar |
 | RN-44 | 48 h de TMA remove a senha e mantém a config; reiniciar o pedido não reinicia a contagem; senha correta cancela (8) | Conferir contagem |
 | RN-45 | — | Tentar desinstalar com admin ativo; desativar e desinstalar |

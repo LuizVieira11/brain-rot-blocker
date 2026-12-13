@@ -206,4 +206,16 @@
     <string name="evento_ajuste_hora">Time or time zone changed manually</string>
     <string name="evento_desbloqueio_quebrada">App unblocked because detection stopped working</string>
     <string name="evento_esqueci">Forgotten-password wait started</string>
+    <string name="pausas">Pauses</string>
+    <string name="pausas_titulo">Pauses per day</string>
+    <string name="pausas_por_dia">%1$d per day</string>
+    <string name="pausas_desligadas">Off</string>
+    <string name="sem_limite">No limit</string>
+    <string name="sem_limite_aviso">With no limit, pausing can become a constant habit and the block stops working.</string>
+    <string name="pausas_regra_senha">Lowering is free. Raising or turning on No limit asks for the password.</string>
+    <string name="salvar">Save</string>
+    <string name="para_pausas">To allow more pauses.</string>
+    <string name="restam_hoje">Left today: %1$s</string>
+    <string name="pausa_restante">%1$d min: %2$d</string>
+    <string name="pausas_desligadas_folha">Pauses are off. Change it in Settings.</string>
 </resources>

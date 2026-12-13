@@ -71,6 +71,8 @@ fun ConfigBloqueio.paraMapa(): Map<String, String> = mapOf(
     "limiteMin" to limiteMin.toString(),
     "diasLimite" to diasLimite.joinToString(",") { it.name },
     "protecaoLigada" to protecaoLigada.toString(),
+    "pausas" to pausas.porDuracao.entries.joinToString(",") { "${it.key}:${it.value}" },
+    "pausasSemLimite" to pausas.semLimite.toString(),
 )
 
 private inline fun <reified T : Enum<T>> nomes(texto: String): Set<T> =
@@ -82,6 +84,15 @@ private fun faixaDeTexto(texto: String): Faixa? {
     val inicio = partes[0].toIntOrNull() ?: return null
     val fim = partes[1].toIntOrNull() ?: return null
     return Faixa(inicio, fim, nomes<DiaSemana>(partes[2])).takeIf(::faixaValida)
+}
+
+/** "5:1,15:1,30:1"; nulo se faltar duração ou passar do teto. */
+private fun cotaDeTexto(texto: String): Map<Int, Int>? {
+    val pares = texto.split(",").map { par ->
+        val (minutos, vezes) = par.split(":").takeIf { it.size == 2 } ?: return null
+        (minutos.toIntOrNull() ?: return null) to (vezes.toIntOrNull() ?: return null)
+    }
+    return pares.toMap().takeIf { pares.size == it.size && cotaValida(CotaPausas(it)) }
 }
 
 /** Nulo é primeiro uso; "recursos" vazio é uma config sem nada marcado. */
@@ -96,6 +107,10 @@ fun configDeMapa(mapa: Map<String, String>): ConfigBloqueio? {
             ?: padrao.limiteMin,
         diasLimite = mapa["diasLimite"]?.let { nomes<DiaSemana>(it) } ?: padrao.diasLimite,
         protecaoLigada = mapa["protecaoLigada"] != "false",
+        pausas = CotaPausas(
+            porDuracao = mapa["pausas"]?.let(::cotaDeTexto) ?: padrao.pausas.porDuracao,
+            semLimite = mapa["pausasSemLimite"] == "true",
+        ),
     )
 }
 

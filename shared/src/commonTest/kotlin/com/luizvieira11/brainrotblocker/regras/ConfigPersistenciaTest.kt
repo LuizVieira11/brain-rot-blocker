@@ -53,4 +53,26 @@ class ConfigPersistenciaTest {
     fun `RN-61 tema escolhido e persistido`() {
         Tema.entries.forEach { assertEquals(it, temaDeMapa(temaParaMapa(it))) }
     }
+
+    @Test
+    fun `RN-27 RN-33 ida e volta das pausas`() {
+        val config = cheia.copy(pausas = CotaPausas(mapOf(5 to 0, 15 to 5, 30 to 2), semLimite = true))
+        assertEquals(config, configDeMapa(config.paraMapa()))
+        assertEquals("5:0,15:5,30:2", config.paraMapa()["pausas"])
+    }
+
+    @Test
+    fun `RN-27 config antiga vale uma pausa de cada`() {
+        val antiga = cheia.paraMapa() - "pausas" - "pausasSemLimite"
+        assertEquals(CotaPausas(), configDeMapa(antiga)?.pausas)
+    }
+
+    @Test
+    fun `RN-27 pausas malformadas ou acima de 5 valem o padrao`() {
+        listOf("", "lixo", "5:1,15:1", "5:6,15:1,30:1", "5:-1,15:1,30:1", "5:1,15:x,30:1", "5:1,15:1,30:1,60:1")
+            .forEach { texto ->
+                val mapa = cheia.paraMapa() + ("pausas" to texto) + ("pausasSemLimite" to "sim")
+                assertEquals(CotaPausas(), configDeMapa(mapa)?.pausas, texto)
+            }
+    }
 }

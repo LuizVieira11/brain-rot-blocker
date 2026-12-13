@@ -1,11 +1,10 @@
 # Etapa 8: aprovada pelo reviewer com teste manual pendente (2026-12-13)
 
-333 testes, 0 falhas. **Não commitada** (commit só quando o usuário pedir). Próximo: teste no Motorola; depois Etapa 9, quando ele pedir.
+Commitada (`a3b2f22`). Depois dela, em commit próprio: trocar/remover senha sempre pede (RN-42) e pausas configuráveis (RN-27), aprovados pelo reviewer (355 testes). Próximo: teste no Motorola; depois Etapa 9, quando ele pedir.
 
 ## Para o usuário decidir (aceitar e registrar em `decisoes.md`, ou mudar)
 - "Editar" abre sem senha e pede ao salvar o que afrouxa. A spec 4.2 e o DESIGN 5.2 dizem "Editar pede senha"; a RN-41 sustenta o código.
 - Sessão liberada só em memória; a spec 6.1 lista `liberadoAteTma` no `EstadoSenha`.
-- Confirmar e apertar Home antes do hash terminar deixa a sessão aberta (até 5 min ou o próximo sair). Fere a RN-42; corrigir pede teste de regressão.
 - Oferta do administrador é um diálogo na Início (DESIGN 5.7 não o descreve).
 - Textos fora da spec: inglês da RN-45, explicação do administrador, notificação do fim das 48 h, rótulos do histórico.
 - Hash em 1276 ms no emulador; decidir depois de medir no Motorola.

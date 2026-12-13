@@ -7,9 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.CotaPausas
+import com.luizvieira11.brainrotblocker.regras.cotaValida
 import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.edicaoExigeSenha
 import com.luizvieira11.brainrotblocker.regras.liberarSessao
+import com.luizvieira11.brainrotblocker.regras.pausasExigemSenha
 import com.luizvieira11.brainrotblocker.regras.pedeSenha
 import com.luizvieira11.brainrotblocker.regras.temSenha
 
@@ -44,10 +47,18 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         liberadoAteTma = liberarSessao(tma)
     }
 
-    /** RN-42 e RN-46: o histórico aberto também se fecha, senão ficaria à vista sem senha. */
+    /** RN-42 e RN-46: histórico e senha abertos também se fecham, senão ficariam à vista sem senha. */
     fun aoSairDoApp() {
         liberadoAteTma = null
-        if (fluxo.pagina == Pagina.HISTORICO) fluxo = fluxo.abrirAjustes()
+        val senhaAberta = fluxo.pagina == Pagina.SENHA && !fluxo.primeiroUso
+        if (fluxo.pagina == Pagina.HISTORICO || senhaAberta) fluxo = fluxo.abrirAjustes()
+        // A conferência da senha pode terminar depois daqui: sem pedido, ela não vale.
+        if (fluxo.pagina == Pagina.PEDIR_SENHA) fluxo = fluxo.voltar() ?: fluxo
+        // Em "Esqueci a senha" o pedido fica: a tela continua e volta para a senha.
+        if (fluxo.pagina != Pagina.ESQUECI) {
+            pendente = null
+            pausasPendentes = null
+        }
     }
 
     private var removendoAdmin = false
@@ -74,8 +85,8 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
 
     /** Senha certa: libera a sessão, volta à origem e faz o pedido. */
     fun concluirPedido(sistema: Sistema, tma: Long) {
-        liberar(tma)
         val op = pendente ?: return
+        liberar(tma)
         pendente = null
         fluxo = fluxo.voltar() ?: return
         when (op) {
@@ -85,7 +96,26 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
             Operacao.SENHA -> fluxo = fluxo.abrirSenha()
             Operacao.HISTORICO -> fluxo = fluxo.abrirHistorico()
             Operacao.RETOMAR, Operacao.CANCELAR_ESPERA, Operacao.DESBLOQUEAR_QUEBRADO, Operacao.LIGAR_ADMIN -> Unit
+            Operacao.PAUSAS -> pausasPendentes?.let { gravarPausas(sistema, it) }
         }
+    }
+
+    var pausasPendentes by mutableStateOf<CotaPausas?>(null)
+        private set
+
+    /** RN-27 e RN-41: diminuir grava já; aumentar passa antes pela senha. */
+    fun salvarPausas(sistema: Sistema, cota: CotaPausas) {
+        val antes = sistema.lerConfig()?.pausas ?: return
+        if (!cotaValida(cota)) return
+        if (!pausasExigemSenha(antes, cota)) return gravarPausas(sistema, cota)
+        pausasPendentes = cota
+        pedir(Operacao.PAUSAS, sistema) { gravarPausas(sistema, cota) }
+    }
+
+    private fun gravarPausas(sistema: Sistema, cota: CotaPausas) {
+        val config = sistema.lerConfig() ?: return
+        sistema.salvarConfig(config.copy(pausas = cota))
+        pausasPendentes = null
     }
 
     fun mudar(novo: ConfigBloqueio) {

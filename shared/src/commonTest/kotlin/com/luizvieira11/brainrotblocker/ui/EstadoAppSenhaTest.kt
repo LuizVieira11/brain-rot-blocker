@@ -3,6 +3,7 @@ package com.luizvieira11.brainrotblocker.ui
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
+import com.luizvieira11.brainrotblocker.regras.CotaPausas
 import com.luizvieira11.brainrotblocker.regras.EstadoSenha
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.Evento
@@ -148,5 +149,87 @@ class EstadoAppSenhaTest {
         // Religado depois, no app ou nas Configuracoes: volta a aparecer ligado.
         sistema.ativo = true
         assertTrue(estado.adminLigado(sistema))
+    }
+
+    @Test
+    fun `RN-42 com a sessao liberada abrir a senha pede a senha de novo`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        estado.liberar(1_000)
+        var feito = 0
+        estado.pedir(Operacao.SENHA, sistema) { feito++ }
+        assertEquals(0, feito)
+        assertEquals(Pagina.PEDIR_SENHA, estado.fluxo.pagina)
+    }
+
+    @Test
+    fun `RN-42 sair do app na tela da senha volta aos ajustes`() {
+        estado.fluxo = estado.fluxo.abrirAjustes().abrirSenha()
+        estado.aoSairDoApp()
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+    }
+
+    @Test
+    fun `RN-42 no primeiro uso sair do app nao fecha a criacao da senha`() {
+        val primeiro = EstadoApp(primeiroUso = true)
+        primeiro.fluxo = primeiro.fluxo.abrirSenha()
+        primeiro.aoSairDoApp()
+        assertEquals(Pagina.SENHA, primeiro.fluxo.pagina)
+    }
+
+    @Test
+    fun `RN-27 RN-41 diminuir pausas grava sem pedir a senha`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        val menos = CotaPausas(mapOf(5 to 0, 15 to 1, 30 to 1))
+        estado.salvarPausas(sistema, menos)
+        assertEquals(menos, sistema.config?.pausas)
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+        assertNull(estado.pendente)
+    }
+
+    @Test
+    fun `RN-27 RN-41 aumentar pausas so grava depois da senha`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        val mais = CotaPausas(mapOf(5 to 2, 15 to 1, 30 to 1))
+        estado.salvarPausas(sistema, mais)
+        assertEquals(CotaPausas(), sistema.config?.pausas)
+        assertEquals(Pagina.PEDIR_SENHA, estado.fluxo.pagina)
+        assertEquals(Operacao.PAUSAS, estado.pendente)
+        assertEquals(mais, estado.pausasPendentes)
+
+        estado.concluirPedido(sistema, 1_000)
+        assertEquals(mais, sistema.config?.pausas)
+        assertEquals(setOf(Recurso.YT_SHORTS), sistema.config?.recursos)
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+        assertNull(estado.pausasPendentes)
+    }
+
+    @Test
+    fun `RN-27 cota invalida e ignorada`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        estado.salvarPausas(sistema, CotaPausas(mapOf(5 to 6, 15 to 1, 30 to 1)))
+        assertEquals(CotaPausas(), sistema.config?.pausas)
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+    }
+    @Test
+    fun `RN-42 sair do app durante a conferencia nao libera a sessao nem abre a senha`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        estado.pedir(Operacao.SENHA, sistema) {}
+        // Home com o PBKDF2 ainda rodando: o resultado chega depois.
+        estado.aoSairDoApp()
+        estado.concluirPedido(sistema, 1_000)
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+        assertNull(estado.liberadoAteTma)
+        assertNull(estado.pendente)
+    }
+
+    @Test
+    fun `RN-42 sair do app na tela esqueci mantem o pedido para a senha certa`() {
+        estado.fluxo = estado.fluxo.abrirAjustes()
+        estado.pedir(Operacao.SENHA, sistema) {}
+        estado.fluxo = estado.fluxo.abrirEsqueci()
+        estado.aoSairDoApp()
+        estado.fluxo = requireNotNull(estado.fluxo.voltar())
+        estado.concluirPedido(sistema, 1_000)
+        assertEquals(Pagina.SENHA, estado.fluxo.pagina)
     }
 }

@@ -267,7 +267,7 @@ private fun Dias(marcados: Set<DiaSemana>, aoMudar: (Set<DiaSemana>) -> Unit) {
 
 /** DESIGN 4.8: segurar o botão anda sozinho. */
 @Composable
-private fun BotaoPasso(icone: DrawableResource, descricao: String, aoPassar: () -> Unit) {
+internal fun BotaoPasso(icone: DrawableResource, descricao: String, aoPassar: () -> Unit) {
     val toques = remember { MutableInteractionSource() }
     val apertado by toques.collectIsPressedAsState()
     val passar by rememberUpdatedState(aoPassar)

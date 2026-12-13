@@ -7,6 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import brainrotblocker.shared.generated.resources.*
+import com.luizvieira11.brainrotblocker.regras.CotaPausas
+import com.luizvieira11.brainrotblocker.regras.MAX_PAUSAS_POR_DURACAO
 import com.luizvieira11.brainrotblocker.regras.Operacao
+import com.luizvieira11.brainrotblocker.regras.pausasDesligadas
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.temSenha
 import org.jetbrains.compose.resources.StringResource
@@ -139,6 +149,8 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
         definida = senhaDefinida()
         onPauseOrDispose {}
     }
+    val cota = remember(tique) { sistema.lerConfig()?.pausas }
+    var editandoPausas by rememberSaveable { mutableStateOf(false) }
     Grupo {
         LinhaPermissao(
             Res.drawable.ic_shield_lock,
@@ -147,6 +159,20 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
             valor = stringResource(if (definida) Res.string.definida else Res.string.nao_definida),
             aoTocar = { estado.pedir(Operacao.SENHA, sistema) { estado.fluxo = estado.fluxo.abrirSenha() } },
         )
+        if (cota != null) {
+            Divisor()
+            LinhaPermissao(
+                Res.drawable.ic_pause_circle,
+                stringResource(Res.string.pausas),
+                ativa = false,
+                valor = when {
+                    cota.semLimite -> stringResource(Res.string.sem_limite)
+                    pausasDesligadas(cota) -> stringResource(Res.string.pausas_desligadas)
+                    else -> stringResource(Res.string.pausas_por_dia, cota.porDuracao.values.sum())
+                },
+                aoTocar = { editandoPausas = true },
+            )
+        }
         Divisor()
         // Sem senha, desligar não pede nada; ligar só com senha.
         val habilitado = definida || admin
@@ -189,6 +215,79 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
             )
         }
     }
+    if (editandoPausas && cota != null) {
+        DialogoPausas(cota, definida, { editandoPausas = false }) { nova ->
+            editandoPausas = false
+            estado.salvarPausas(sistema, nova)
+        }
+    }
+}
+
+/** RN-27 e DESIGN 5.9. */
+@Composable
+private fun DialogoPausas(inicial: CotaPausas, temSenha: Boolean, aoFechar: () -> Unit, aoSalvar: (CotaPausas) -> Unit) {
+    var quantidades by remember { mutableStateOf(inicial.porDuracao) }
+    var semLimite by remember { mutableStateOf(inicial.semLimite) }
+    AlertDialog(
+        onDismissRequest = aoFechar,
+        title = { Text(stringResource(Res.string.pausas_titulo)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (!semLimite) {
+                    quantidades.forEach { (minutos, vezes) ->
+                        val duracao = stringResource(Res.string.minutos, minutos)
+                        fun passar(passo: Int) {
+                            val nova = (quantidades.getValue(minutos) + passo).coerceIn(0, MAX_PAUSAS_POR_DURACAO)
+                            quantidades = quantidades + (minutos to nova)
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(duracao, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            BotaoPasso(Res.drawable.ic_remove, "${stringResource(Res.string.diminuir)} $duracao") {
+                                passar(-1)
+                            }
+                            Text(
+                                vezes.toString(),
+                                Modifier.widthIn(min = 40.dp),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            )
+                            BotaoPasso(Res.drawable.ic_add, "${stringResource(Res.string.aumentar)} $duracao") {
+                                passar(1)
+                            }
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth()
+                        .toggleable(value = semLimite, role = Role.Switch) { semLimite = it }
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.sem_limite), Modifier.weight(1f))
+                    Switch(checked = semLimite, onCheckedChange = null)
+                }
+                if (semLimite) {
+                    Text(
+                        stringResource(Res.string.sem_limite_aviso),
+                        color = LocalCores.current.warning,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (temSenha) {
+                    Text(stringResource(Res.string.pausas_regra_senha), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { aoSalvar(CotaPausas(quantidades, semLimite)) }) {
+                Text(stringResource(Res.string.salvar))
+            }
+        },
+        dismissButton = { TextButton(onClick = aoFechar) { Text(stringResource(Res.string.cancelar)) } },
+    )
 }
 
 @Composable

@@ -26,6 +26,12 @@ enum class Modo { SEMPRE, HORARIOS, LIMITE_DIARIO }
 /** RN-21: minutos do dia; início inclusivo, fim exclusivo. */
 data class Faixa(val inicioMin: Int, val fimMin: Int, val dias: Set<DiaSemana>)
 
+/** RN-27: minutos → pausas por dia. */
+data class CotaPausas(
+    val porDuracao: Map<Int, Int> = DURACOES_PAUSA_MIN.associateWith { 1 },
+    val semLimite: Boolean = false,
+)
+
 /** Um único bloqueio (spec 6.1). Os campos de sites entram na Etapa 9. */
 data class ConfigBloqueio(
     val recursos: Set<Recurso>,
@@ -35,6 +41,7 @@ data class ConfigBloqueio(
     val limiteMin: Int = 30,
     val diasLimite: Set<DiaSemana> = DiaSemana.entries.toSet(),
     val protecaoLigada: Boolean = true,
+    val pausas: CotaPausas = CotaPausas(),
 )
 
 /** RN-61. */
