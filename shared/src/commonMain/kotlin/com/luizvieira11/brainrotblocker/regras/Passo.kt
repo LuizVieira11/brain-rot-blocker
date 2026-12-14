@@ -39,8 +39,14 @@ fun passo(
     inicioLeituraMs: Long,
     agoraMs: Long,
     vigente: Boolean = true,
+    navegador: Acao = Acao.Nenhuma,
     clicar: (Acao.Clicar) -> Boolean = { true },
 ): Pair<Acao, EstadoServico> {
+    // RN-58: vale fora da vigência; no navegador nada mais é observado.
+    if (navegador != Acao.Nenhuma) {
+        val (feita, saida) = resolverSaida(estado.saida, navegador, agoraMs)
+        return feita to estado.copy(saida = saida)
+    }
     if (!vigente) {
         return Acao.Nenhuma to EstadoServico(resolverSaida(estado.saida, Acao.Nenhuma, agoraMs).second)
     }

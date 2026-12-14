@@ -12,6 +12,10 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -72,6 +76,16 @@ import com.luizvieira11.brainrotblocker.regras.textoAvisoUmMinuto
 import com.luizvieira11.brainrotblocker.regras.textoMensagem
 import com.luizvieira11.brainrotblocker.regras.textoQuebrada
 import com.luizvieira11.brainrotblocker.regras.vigente
+import com.luizvieira11.brainrotblocker.regras.MetodoSites
+import com.luizvieira11.brainrotblocker.regras.acaoNavegador
+import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
+import com.luizvieira11.brainrotblocker.regras.textoSitesDesligado
+import com.luizvieira11.brainrotblocker.sites.LeituraDns
+import com.luizvieira11.brainrotblocker.sites.estadoDnsPrivado
+import com.luizvieira11.brainrotblocker.sites.eventosSites
+import com.luizvieira11.brainrotblocker.sites.navegadores
+import com.luizvieira11.brainrotblocker.sites.observarDns
+import com.luizvieira11.brainrotblocker.sites.provedor
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -93,7 +107,32 @@ class BloqueioAccessibilityService : AccessibilityService() {
     // Escrita só na thread principal, ao conectar e a cada mudança feita nas telas; a `leitor` a lê.
     @Volatile
     private var config = ConfigBloqueio(emptySet())
-    private val aoMudarConfig = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> aplicarConfig() }
+    // Adiado: as telas gravam o estado dos sites e a config em seguida; só o conjunto dos dois vale.
+    private val reaplicar = Runnable { aplicarConfig() }
+    private val aoMudarConfig = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> reaplicarDepois() }
+
+    // RN-53, RN-58 e RN-59. Só a thread principal.
+    private var navegadores = emptySet<String>()
+    private var rn58 = false
+    private var ultimaLeitura: LeituraDns? = null
+    private val aoMudarSites = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> reaplicarDepois() }
+    private val redes by lazy { getSystemService(ConnectivityManager::class.java) }
+    private var ouvindoRede = false
+    // O argumento já traz o que mudou: não consultar o ConnectivityManager aqui dentro.
+    private val rede = object : ConnectivityManager.NetworkCallback() {
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) =
+            aoMudarDns(linkProperties.leituraDns())
+
+        override fun onLost(network: Network) = aoMudarDns(SEM_REDE)
+    }
+    private val instalacao = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!rn58) return
+            navegadores = lerNavegadores()
+            aplicarConfig()
+        }
+    }
+    private var ouvindoInstalacao = false
 
     // Tempo (RN-22 a RN-31). Só a thread principal.
     private lateinit var preferencias: Preferencias
@@ -105,7 +144,11 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     // RN-44. O ouvinte fica num campo (referência fraca no Android).
     private val alarmes by lazy { getSystemService(AlarmManager::class.java) }
-    private val aoMudarSenha = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> conferirEsqueci() }
+    private val aoMudarSenha = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        conferirEsqueci()
+        // Sem senha a RN-58 termina.
+        reaplicarDepois()
+    }
     private val fimEsqueci = AlarmManager.OnAlarmListener { conferirEsqueci() }
 
     // RN-13. Escrita só na thread principal; a `leitor` lê.
@@ -174,6 +217,21 @@ class BloqueioAccessibilityService : AccessibilityService() {
             registerReceiver(relogio, filtro)
         }
         ouvindoRelogio = true
+
+        preferencias.ouvirSites(aoMudarSites)
+        // RN-59: CHANGED cobre o pacote reativado.
+        val instalados = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(instalacao, instalados, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(instalacao, instalados)
+        }
+        ouvindoInstalacao = true
+        redes.registerDefaultNetworkCallback(rede, handler)
+        ouvindoRede = true
         agendarTique()
         conferirEsqueci()
         if (BuildConfig.DEBUG) {
@@ -185,7 +243,59 @@ class BloqueioAccessibilityService : AccessibilityService() {
         config = preferencias.lerConfig() ?: ConfigBloqueio(emptySet())
         // RN-12. O modo captura observa todos os apps conhecidos.
         val monitorados = if (exportando) Recurso.entries.toSet() else config.recursos
-        serviceInfo = serviceInfo.apply { packageNames = filtroDePacotes(monitorados, packageName).toTypedArray() }
+        val ativa = navegadoresAtivos()
+        // RN-59: a lista é lida quando a RN-58 se ativa.
+        if (!ativa) navegadores = emptySet() else if (!rn58) navegadores = lerNavegadores()
+        rn58 = ativa
+        serviceInfo = serviceInfo.apply {
+            packageNames = filtroDePacotes(monitorados, packageName, navegadores).toTypedArray()
+        }
+        if (BuildConfig.DEBUG) Log.d(ETIQUETA, "rn58=$rn58 navegadores=${navegadores.size}")
+        // Um método recém-escolhido vale já para a rede de agora.
+        ultimaLeitura?.let(::aoMudarDns)
+    }
+
+    private fun reaplicarDepois() {
+        handler.removeCallbacks(reaplicar)
+        handler.post(reaplicar)
+    }
+
+    private fun navegadoresAtivos(): Boolean = navegadoresBloqueados(
+        temSenha(preferencias.lerSenha(), preferencias.tempoAtual().tma),
+        config.metodoSites,
+        preferencias.lerSites(),
+    )
+
+    private fun lerNavegadores(): Set<String> = navegadores(
+        listOf("http", "https").flatMap { esquema ->
+            val endereco = Intent(Intent.ACTION_VIEW, Uri.parse("$esquema://example.com"))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+            packageManager.queryIntentActivities(endereco, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }
+        },
+        packageName,
+    )
+
+    /** RN-53: avisa e registra; o app não reverte o DNS. */
+    private fun aoMudarDns(leitura: LeituraDns) {
+        ultimaLeitura = leitura
+        if (destruido) return
+        // Lida na hora: o campo pode estar atrás do estado dos sites.
+        val atual = preferencias.lerConfig() ?: return
+        if (atual.metodoSites != MetodoSites.DNS_PRIVADO) return
+        atualizarRelogio()
+        val dns = estadoDnsPrivado(leitura.ativo, leitura.nome, provedor(atual.provedorId).hostname, leitura.temRede)
+        val antes = preferencias.lerSites()
+        val (depois, avisa) = observarDns(antes, dns, tempo.tma)
+        if (depois == antes) return
+        val senha = temSenha(preferencias.lerSenha(), tempo.tma)
+        preferencias.salvarSites(depois)
+        eventosSites(antes, depois, senha, atual.metodoSites).forEach { preferencias.registrar(it) }
+        if (avisa) {
+            val bloqueados = navegadoresBloqueados(senha, atual.metodoSites, depois)
+            escopo.launch {
+                notificarSites(this@BloqueioAccessibilityService, textoSitesDesligado(bloqueados))
+            }
+        }
     }
 
     /** Relê o gravado: a pausa e o "Retomar" vêm de fora do serviço. */
@@ -366,6 +476,8 @@ class BloqueioAccessibilityService : AccessibilityService() {
             if (!leitura.hasMessages(AVALIAR)) agendar(JANELA_EVENTOS_MS)
         }
         var ok: Boolean? = null
+        // RN-58: fora do `vigente`; horários e pausa não liberam o navegador.
+        val navegador = acaoNavegador(pacote, navegadores, pacote in navegadores && navegadoresAtivos())
         val (acao, novo) = passo(
             estado,
             config.recursos,
@@ -377,6 +489,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
             inicioMs,
             SystemClock.elapsedRealtime(),
             agindo,
+            navegador,
         ) { toque -> clicar(nos[toque.viewId]?.getOrNull(toque.indice)).also { ok = it } }
         estado = novo
         preferencias.salvar(tempo)
@@ -539,10 +652,15 @@ class BloqueioAccessibilityService : AccessibilityService() {
             preferencias.registrar(TipoEvento.ACESSIBILIDADE_DESLIGADA)
             preferencias.deixarDeOuvirConfig(aoMudarConfig)
             preferencias.deixarDeOuvirSenha(aoMudarSenha)
+            preferencias.deixarDeOuvirSites(aoMudarSites)
             alarmes.cancel(fimEsqueci)
         }
         if (ouvindoRelogio) unregisterReceiver(relogio)
         ouvindoRelogio = false
+        if (ouvindoInstalacao) unregisterReceiver(instalacao)
+        ouvindoInstalacao = false
+        if (ouvindoRede) redes.unregisterNetworkCallback(rede)
+        ouvindoRede = false
         leitor.quit()
         escopo.cancel()
         handler.removeCallbacksAndMessages(null)

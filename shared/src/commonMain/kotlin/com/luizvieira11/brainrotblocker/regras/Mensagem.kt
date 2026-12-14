@@ -9,7 +9,10 @@ import brainrotblocker.shared.generated.resources.alvo_navegador
 import brainrotblocker.shared.generated.resources.alvo_tiktok_app
 import brainrotblocker.shared.generated.resources.alvo_yt_app
 import brainrotblocker.shared.generated.resources.alvo_yt_shorts
+import brainrotblocker.shared.generated.resources.aviso_navegadores_texto
 import brainrotblocker.shared.generated.resources.aviso_um_minuto
+import brainrotblocker.shared.generated.resources.sites_desligado_texto
+import brainrotblocker.shared.generated.resources.sites_desligado_titulo
 import brainrotblocker.shared.generated.resources.canal_avisos
 import brainrotblocker.shared.generated.resources.canal_pausa
 import brainrotblocker.shared.generated.resources.pausado_ate
@@ -52,6 +55,13 @@ suspend fun textoSenhaRemovida(): TextoNotificacao = TextoNotificacao(
     getString(Res.string.canal_avisos),
     getString(Res.string.senha_foi_removida),
     getString(Res.string.senha_removida_texto),
+)
+
+/** RN-53 e RN-58. */
+suspend fun textoSitesDesligado(navegadores: Boolean): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.sites_desligado_titulo),
+    getString(if (navegadores) Res.string.aviso_navegadores_texto else Res.string.sites_desligado_texto),
 )
 
 /** RN-24, A-10. */

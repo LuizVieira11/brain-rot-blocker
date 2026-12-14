@@ -43,13 +43,13 @@ Uma etapa da spec por vez. Cada etapa termina com testes verdes, `assembleDebug`
 Toda feature ou teste novo termina com:
 
 ```powershell
-.\gradlew.bat :androidApp:assembleDebug :shared:testAndroidHostTest --console=plain
+.\gradlew.bat :androidApp:assembleDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest --console=plain
 ```
 
 - Tem que terminar em `BUILD SUCCESSFUL`. Se falhar, investigue a causa raiz e corrija; não entregue nem pule tarefa (`-x`, filtro de teste).
 - Rode em primeiro plano com `timeout` de 600000 ms. Não rode dois Gradle ao mesmo tempo. Nunca `-q`.
 - Tarefas `UP-TO-DATE` não rodaram: use `--rerun-tasks` quando precisar de prova.
-- Informe a última linha, o código de saída e o total de testes, falhas e ignorados (`shared/build/test-results/testAndroidHostTest/`).
+- Informe a última linha, o código de saída e o total de testes, falhas e ignorados (somando `shared/build/test-results/testAndroidHostTest/` e `androidApp/build/test-results/testDebugUnitTest/`).
 
 ## Código
 - `:androidApp`: casca Android e tudo que depende do sistema (serviços, permissões, receivers).

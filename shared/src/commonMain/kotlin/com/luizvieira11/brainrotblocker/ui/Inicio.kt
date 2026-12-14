@@ -62,7 +62,11 @@ import com.luizvieira11.brainrotblocker.regras.MINUTO_MS
 import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.TipoEvento
 import com.luizvieira11.brainrotblocker.regras.temSenha
+import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.Modo
+import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
+import com.luizvieira11.brainrotblocker.regras.problemaSites
+import com.luizvieira11.brainrotblocker.sites.EstadoDns
 import com.luizvieira11.brainrotblocker.regras.Problema
 import com.luizvieira11.brainrotblocker.regras.Recurso
 import com.luizvieira11.brainrotblocker.regras.appsQuebrados
@@ -95,6 +99,7 @@ private data class Painel(
     val agoraEpochMs: Long,
     val offsetFusoMin: Int,
     val temSenha: Boolean,
+    val dns: EstadoDns,
 )
 
 private fun lerPainel(sistema: Sistema): Painel {
@@ -103,13 +108,24 @@ private fun lerPainel(sistema: Sistema): Painel {
     val quebrados = appsQuebrados(config.recursos, sistema.lerSaude(), sistema::versaoInstalada)
     val agora = sistema.agoraEpochMs()
     val tempo = sistema.tempoAtual()
+    val senha = temSenha(sistema.lerSenha(), tempo.tma)
+    val sites = sistema.lerSites()
+    val dns = dnsAtual(sistema, config)
+    // RN-58 depende da Acessibilidade.
+    val navegadores = permissoes.acessibilidade && navegadoresBloqueados(senha, config.metodoSites, sites)
     return Painel(
         config,
         tempo,
-        problemas(permissoes.acessibilidade, quebrados, !permissoes.bateriaLiberada),
+        problemas(
+            permissoes.acessibilidade,
+            quebrados,
+            !permissoes.bateriaLiberada,
+            problemaSites(config.metodoSites, dns, sites, navegadores),
+        ),
         agora,
         sistema.offsetFusoMin(agora),
-        temSenha(sistema.lerSenha(), tempo.tma),
+        senha,
+        dns,
     )
 }
 
@@ -229,6 +245,26 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
                 )
                 CartaoBloqueio(sistema, painel) { estado.comecarEdicao(sistema) }
             }
+            Text(
+                stringResource(Res.string.sites),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Grupo {
+                LinhaPermissao(
+                    Res.drawable.ic_public_off,
+                    stringResource(
+                        if (config.metodoSites == MetodoSites.DNS_PRIVADO) {
+                            Res.string.sites_resumo_dns
+                        } else {
+                            Res.string.sites_resumo_desligada
+                        },
+                    ),
+                    ativa = false,
+                    valor = "",
+                    aoTocar = { estado.fluxo = estado.fluxo.abrirSites() },
+                )
+            }
         }
     }
 
@@ -323,6 +359,16 @@ private fun Avisos(sistema: Sistema, estado: EstadoApp, painel: Painel, aoMudar:
                     },
                 )
             }
+            is Problema.Sites -> Aviso(
+                Res.drawable.ic_dns,
+                stringResource(Res.string.aviso_sites_titulo),
+                stringResource(if (problema.navegadores) Res.string.religar else Res.string.configurar),
+                // O guia abre livre: religar não pede senha.
+                { estado.fluxo = estado.fluxo.abrirSites().abrirDns() },
+                texto = stringResource(
+                    if (problema.navegadores) Res.string.aviso_navegadores_texto else Res.string.aviso_sites_texto,
+                ),
+            )
             Problema.Bateria -> Aviso(
                 Res.drawable.ic_battery_saver,
                 stringResource(Res.string.aviso_bateria),
@@ -392,7 +438,13 @@ private fun CartaoEstado(
                 Color.White,
                 style = MaterialTheme.typography.headlineSmall,
             )
-            Text(textoItens(painel.config), color = Color.White, style = MaterialTheme.typography.bodyLarge)
+            val protegeSites = painel.config.metodoSites == MetodoSites.DNS_PRIVADO && painel.dns == EstadoDns.VERIFICADO
+            Text(
+                textoItens(painel.config) +
+                    if (protegeSites) " · ${stringResource(Res.string.sites_protegidos_dns)}" else "",
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge,
+            )
             OutlinedButton(
                 onClick = aoPausar,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),

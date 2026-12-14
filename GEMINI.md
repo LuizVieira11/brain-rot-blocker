@@ -9,7 +9,7 @@
 - Na dúvida, pergunte. Não assuma.
 - TDD. Bug ganha teste de regressão. Teste não muda para o código passar (única exceção: erro claro de sintaxe ou semântica no próprio teste).
 - Toda feature ou teste novo termina com `BUILD SUCCESSFUL`:
-  `.\gradlew.bat :androidApp:assembleDebug :shared:testAndroidHostTest --console=plain; echo "EXITCODE=$LASTEXITCODE"`
+  `.\gradlew.bat :androidApp:assembleDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest --console=plain; echo "EXITCODE=$LASTEXITCODE"`
 - Nada de emojis na interface. Somente retrato, claro e escuro, gradiente azul.
 - Sem `git commit` ou `git push` sem pedido.
 

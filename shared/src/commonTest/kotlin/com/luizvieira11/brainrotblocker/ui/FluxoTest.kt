@@ -20,12 +20,12 @@ class FluxoTest {
     fun `primeiro uso vai de boas-vindas ao Inicio na ordem da spec 4-1`() {
         var fluxo = fluxoInicial(primeiroUso = true)
         val paginas = mutableListOf(fluxo.pagina)
-        repeat(6) {
+        repeat(7) {
             fluxo = fluxo.avancar()
             paginas += fluxo.pagina
         }
         assertEquals(
-            listOf(Pagina.BOAS_VINDAS, Pagina.PERMISSOES, Pagina.PRONTO, Pagina.O_QUE, Pagina.QUANDO, Pagina.SENHA, Pagina.INICIO),
+            listOf(Pagina.BOAS_VINDAS, Pagina.PERMISSOES, Pagina.PRONTO, Pagina.O_QUE, Pagina.QUANDO, Pagina.SITES, Pagina.SENHA, Pagina.INICIO),
             paginas,
         )
         assertFalse(fluxo.primeiroUso)

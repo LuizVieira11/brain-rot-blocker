@@ -327,7 +327,7 @@ Dois segmentos de 4 dp de altura, raio cheio, largura igual, 8 dp entre eles; fe
 - Variantes: Acessibilidade (`accessibility_new`), otimização de bateria (`battery_saver`), notificações (`notifications_off`), DNS privado ausente (`dns`), VPN desconectada (`vpn_lock`).
 - Com senha e filtro desligado por fora, a variante de DNS ou VPN diz "Navegadores bloqueados até religar o bloqueio de sites", com o botão "Religar".
 - Detecção quebrada (`warning`): "O bloqueio do Instagram pode ter parado de funcionar", botão "Desbloquear o Instagram" (não pede senha, só afeta esse app).
-- Sempre no topo da Início, acima do cartão de estado; mais de um aviso vira lista compacta "2 permissões precisam de atenção" que expande.
+- Sempre no topo da Início, acima do cartão de estado; mais de um aviso vira lista compacta "2 itens precisam de atenção" que expande.
 - Não pode ser dispensado enquanto o problema existir.
 
 ### 4.11 Outros
@@ -694,7 +694,7 @@ Sobre
   [help] Ajuda e limitações                            >
   [info] Versão 1.0.0 · Privacidade                    >
 ```
-- Itens de Proteção pedem a senha antes de abrir, se houver senha, exceto Pausas: abre livre e só pede a senha ao salvar um aumento ou "Sem limite".
+- Itens de Proteção pedem a senha antes de abrir, se houver senha, exceto Pausas e Proteção de sites: abrem livres e só pedem a senha ao salvar uma mudança que a exija (aumento ou "Sem limite" nas pausas; troca de método ou provedor nos sites, RN-41).
 - **Pausas** (diálogo "Pausas por dia"): uma linha por duração (5, 15, 30 min) com [remove] n [add], de 0 a 5; chave "Sem limite" (ligada, as linhas somem e aparece em `warning` "Sem limite, a pausa pode virar uso constante e o bloqueio deixa de funcionar."); com senha, o texto "Diminuir é livre. Aumentar ou ligar Sem limite pede a senha."; [Cancelar] [Salvar]. Valor na linha: "N por dia", "Desligadas" ou "Sem limite".
 - Item com problema: valor em `warning` com ícone.
 - **Desativado**: "Dificultar desinstalação" desabilitado enquanto não houver senha ("Defina uma senha primeiro").

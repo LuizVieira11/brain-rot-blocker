@@ -2,7 +2,7 @@ package com.luizvieira11.brainrotblocker.regras
 
 enum class TipoEvento {
     ACESSIBILIDADE_DESLIGADA, ACESSIBILIDADE_RELIGADA, ADMIN_DESATIVADO, AJUSTE_HORA, DESBLOQUEIO_QUEBRADA,
-    ESQUECI_INICIADA,
+    ESQUECI_INICIADA, DNS_DESLIGADO, NAVEGADORES_BLOQUEADOS,
 }
 
 data class Evento(val tipo: TipoEvento, val quandoEpochMs: Long)

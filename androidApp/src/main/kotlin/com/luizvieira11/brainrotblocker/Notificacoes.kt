@@ -16,6 +16,7 @@ private const val CANAL_PAUSA = "pausa"
 /** Fora do intervalo de `AppAlvo.ordinal`, usado pelos avisos da RN-13. */
 private const val ID_PAUSA = 100
 private const val ID_SENHA = 101
+private const val ID_SITES = 102
 
 private fun abrirApp(context: Context): PendingIntent = PendingIntent.getActivity(
     context,
@@ -65,6 +66,9 @@ internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNoti
 
 /** RN-44. */
 internal fun notificarSenhaRemovida(context: Context, textos: TextoNotificacao) = avisar(context, ID_SENHA, textos)
+
+/** RN-53. */
+internal fun notificarSites(context: Context, textos: TextoNotificacao) = avisar(context, ID_SITES, textos)
 
 private fun avisar(context: Context, id: Int, textos: TextoNotificacao) {
     val gerente = context.getSystemService(NotificationManager::class.java)

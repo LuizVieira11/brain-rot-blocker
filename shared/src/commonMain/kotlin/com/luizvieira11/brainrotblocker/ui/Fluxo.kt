@@ -10,7 +10,7 @@ import com.luizvieira11.brainrotblocker.regras.contarItens
 import com.luizvieira11.brainrotblocker.regras.faixasValidas
 import com.luizvieira11.brainrotblocker.regras.preSelecao
 
-enum class Pagina { BOAS_VINDAS, PERMISSOES, DIVULGACAO, PRONTO, O_QUE, QUANDO, INICIO, AJUSTES, SENHA, PEDIR_SENHA, ESQUECI, HISTORICO }
+enum class Pagina { BOAS_VINDAS, PERMISSOES, DIVULGACAO, PRONTO, O_QUE, QUANDO, INICIO, AJUSTES, SENHA, PEDIR_SENHA, ESQUECI, HISTORICO, SITES, DNS }
 
 /** Navegação por estado (spec 4). [origem]: para onde a divulgação e o pedido de senha devolvem. */
 data class Fluxo(
@@ -19,14 +19,16 @@ data class Fluxo(
     val origem: Pagina = Pagina.PERMISSOES,
     val recusou: Boolean = false,
     val aceitou: Boolean = false,
+    val sitesDe: Pagina = Pagina.AJUSTES,
 ) {
     fun avancar(): Fluxo = when (pagina) {
         Pagina.BOAS_VINDAS -> copy(pagina = Pagina.PERMISSOES)
         Pagina.PERMISSOES -> copy(pagina = Pagina.PRONTO)
         Pagina.PRONTO -> copy(pagina = Pagina.O_QUE)
         Pagina.O_QUE -> copy(pagina = Pagina.QUANDO)
-        // Spec 4.1, passo 7: a senha é opcional e só aparece no primeiro uso.
-        Pagina.QUANDO -> copy(pagina = if (primeiroUso) Pagina.SENHA else Pagina.INICIO)
+        // Spec 4.1, passos 6 e 7: sites e senha e só aparece no primeiro uso.
+        Pagina.QUANDO -> copy(pagina = if (primeiroUso) Pagina.SITES else Pagina.INICIO)
+        Pagina.SITES, Pagina.DNS -> copy(pagina = if (primeiroUso) Pagina.SENHA else sitesDe)
         Pagina.SENHA -> copy(pagina = Pagina.INICIO, primeiroUso = false)
         else -> this
     }
@@ -48,10 +50,12 @@ data class Fluxo(
             Pagina.O_QUE -> if (primeiroUso) Pagina.PRONTO else Pagina.INICIO
             Pagina.QUANDO -> Pagina.O_QUE
             Pagina.AJUSTES -> Pagina.INICIO
-            Pagina.SENHA -> if (primeiroUso) Pagina.QUANDO else Pagina.AJUSTES
+            Pagina.SENHA -> if (primeiroUso) Pagina.SITES else Pagina.AJUSTES
             Pagina.PEDIR_SENHA -> origem
             Pagina.ESQUECI -> Pagina.PEDIR_SENHA
             Pagina.HISTORICO -> Pagina.AJUSTES
+            Pagina.SITES -> if (primeiroUso) Pagina.QUANDO else sitesDe
+            Pagina.DNS -> Pagina.SITES
         }
         return copy(pagina = anterior)
     }
@@ -64,6 +68,11 @@ data class Fluxo(
     fun abrirEsqueci(): Fluxo = copy(pagina = Pagina.ESQUECI)
 
     fun abrirHistorico(): Fluxo = copy(pagina = Pagina.HISTORICO)
+
+    /** Sites devolve a quem abriu: Início ou Ajustes. */
+    fun abrirSites(): Fluxo = copy(pagina = Pagina.SITES, sitesDe = pagina)
+
+    fun abrirDns(): Fluxo = copy(pagina = Pagina.DNS)
 
     fun editar(): Fluxo = copy(pagina = Pagina.O_QUE)
 

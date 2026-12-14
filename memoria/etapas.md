@@ -52,7 +52,7 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 ## Etapa 8 — Senha, administrador e histórico — aprovada pelo reviewer em 2026-12-13 (333 testes), falta Motorola (`handoff/etapa-8.md`)
 - RN-40 a RN-46. Medir o PBKDF2 no aparelho mais fraco.
 
-## Etapa 9 — DNS Privado e navegadores — pendente
+## Etapa 9 — DNS Privado e navegadores — implementada em 2026-12-13 (396 testes, emulador), aprovada pelo reviewer, falta Motorola (`handoff/etapa-9.md`)
 - RN-50 a RN-54, RN-58, RN-59. Sem serviço novo. Depende da senha.
 
 ## Etapa 10 — VPN local de DNS — pendente

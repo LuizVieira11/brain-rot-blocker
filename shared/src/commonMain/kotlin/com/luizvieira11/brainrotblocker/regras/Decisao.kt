@@ -3,6 +3,7 @@ package com.luizvieira11.brainrotblocker.regras
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.deteccao.appDoPacote
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
 
 /** RN-02: os recursos padrão, com todos os apps instalados. */
 val RECURSOS_FIXOS: Set<Recurso> = setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS, Recurso.IG_REELS)
@@ -42,6 +43,14 @@ fun resolverSaida(estado: EstadoSaida, acao: Acao, agoraMs: Long): Pair<Acao, Es
         acao to EstadoSaida(recentes + agoraMs, agoraMs)
     }
 }
+
+/** RN-58: avaliada à parte da vigência (RN-28); horários e pausa não a afetam. */
+fun navegadoresBloqueados(temSenha: Boolean, metodo: MetodoSites, sites: EstadoSites): Boolean =
+    temSenha && metodo != MetodoSites.NENHUM && sites.jaFuncionou && sites.desligadoPorFora
+
+/** RN-58 e RN-59: só o conjunto recebido diz o que é navegador. */
+fun acaoNavegador(pacote: String, navegadores: Set<String>, ativa: Boolean): Acao =
+    if (ativa && pacote in navegadores) Acao.Inicio(Alvo.Navegador) else Acao.Nenhuma
 
 /** RN-07 antes da RN-05: app inteiro ligado vai direto para a tela inicial. */
 fun decidir(

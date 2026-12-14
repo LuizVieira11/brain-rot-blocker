@@ -3,7 +3,13 @@ package com.luizvieira11.brainrotblocker
 import android.Manifest
 import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
 import android.content.ComponentName
+import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,6 +33,8 @@ import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.TextoPausa
 import com.luizvieira11.brainrotblocker.regras.servicoLigado
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
+import com.luizvieira11.brainrotblocker.sites.LeituraDns
 import com.luizvieira11.brainrotblocker.ui.Permissoes
 import com.luizvieira11.brainrotblocker.ui.Sistema
 import java.text.SimpleDateFormat
@@ -35,11 +43,45 @@ import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal val SEM_REDE = LeituraDns(ativo = false, nome = null, temRede = false)
+
+internal fun LinkProperties.leituraDns() = LeituraDns(isPrivateDnsActive, privateDnsServerName, temRede = true)
+
+/**
+ * A rede padrão vista por callback: sem a permissão de internet (que o app não pede), `activeNetwork` vem
+ * nulo no Android recente, mas o callback entrega o que mudou. Um registro por processo.
+ */
+private object RedeAtual : ConnectivityManager.NetworkCallback() {
+    @Volatile
+    var leitura = SEM_REDE
+        private set
+    private var ouvindo = false
+
+    /** Só a thread principal. */
+    fun ouvir(context: Context) {
+        if (ouvindo) return
+        ouvindo = true
+        context.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(this)
+    }
+
+    override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+        leitura = linkProperties.leituraDns()
+    }
+
+    override fun onLost(network: Network) {
+        leitura = SEM_REDE
+    }
+}
+
 internal class SistemaAndroid(
     private val activity: ComponentActivity,
     private val pedirPermissaoNotificacoes: () -> Unit,
 ) : Sistema {
     private val preferencias = Preferencias(activity)
+
+    init {
+        RedeAtual.ouvir(activity.applicationContext)
+    }
 
     override val android13 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     override val versaoApp: String = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
@@ -156,6 +198,17 @@ internal class SistemaAndroid(
         val padrao = DateFormat.getBestDateTimePattern(locale, if (hora24) "ddMMyyyyHHmm" else "ddMMyyyyhhmma")
         return SimpleDateFormat(padrao, locale).format(Date(epochMs))
     }
+
+    override fun dnsPrivado() = RedeAtual.leitura
+
+    override fun abrirRede() = abrir(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+
+    override fun copiar(texto: String) {
+        activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, texto))
+    }
+
+    override fun lerSites() = preferencias.lerSites()
+    override fun salvarSites(sites: EstadoSites) = preferencias.salvarSites(sites)
 
     override fun agoraEpochMs() = System.currentTimeMillis()
     override fun offsetFusoMin(epochMs: Long) = TimeZone.getDefault().getOffset(epochMs) / 60_000

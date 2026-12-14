@@ -8,12 +8,16 @@ import androidx.lifecycle.ViewModel
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.CotaPausas
+import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.cotaValida
 import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.edicaoExigeSenha
 import com.luizvieira11.brainrotblocker.regras.liberarSessao
 import com.luizvieira11.brainrotblocker.regras.pausasExigemSenha
 import com.luizvieira11.brainrotblocker.regras.pedeSenha
+import com.luizvieira11.brainrotblocker.regras.sitesExigemSenha
+import com.luizvieira11.brainrotblocker.regras.sitesMudaram
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
 import com.luizvieira11.brainrotblocker.regras.temSenha
 
 /** Sobrevive à recriação da tela (tema, idioma). Não guarda nada do Android. */
@@ -58,6 +62,7 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         if (fluxo.pagina != Pagina.ESQUECI) {
             pendente = null
             pausasPendentes = null
+            sitesPendentes = null
         }
     }
 
@@ -97,6 +102,7 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
             Operacao.HISTORICO -> fluxo = fluxo.abrirHistorico()
             Operacao.RETOMAR, Operacao.CANCELAR_ESPERA, Operacao.DESBLOQUEAR_QUEBRADO, Operacao.LIGAR_ADMIN -> Unit
             Operacao.PAUSAS -> pausasPendentes?.let { gravarPausas(sistema, it) }
+            Operacao.SITES -> sitesPendentes?.let { gravarSites(sistema, it.first, it.second) }
         }
     }
 
@@ -116,6 +122,31 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         val config = sistema.lerConfig() ?: return
         sistema.salvarConfig(config.copy(pausas = cota))
         pausasPendentes = null
+    }
+
+    var sitesPendentes by mutableStateOf<Pair<MetodoSites, String>?>(null)
+        private set
+
+    /** RN-41: sair de NENHUM grava já; trocar método ou provedor passa antes pela senha. */
+    fun salvarSites(sistema: Sistema, metodo: MetodoSites, provedorId: String) {
+        val antes = sistema.lerConfig() ?: return
+        if (!sitesExigemSenha(antes, antes.copy(metodoSites = metodo, provedorId = provedorId))) {
+            return gravarSites(sistema, metodo, provedorId)
+        }
+        sitesPendentes = metodo to provedorId
+        pedir(Operacao.SITES, sistema) { gravarSites(sistema, metodo, provedorId) }
+    }
+
+    private fun gravarSites(sistema: Sistema, metodo: MetodoSites, provedorId: String) {
+        val antes = sistema.lerConfig() ?: return
+        val nova = antes.copy(metodoSites = metodo, provedorId = provedorId)
+        if (sitesMudaram(antes, nova)) {
+            // RN-58: "já funcionou" conta desde a última troca. Zera antes: o serviço reage à config.
+            sistema.salvarSites(EstadoSites())
+            sistema.salvarConfig(nova)
+        }
+        sitesPendentes = null
+        fluxo = if (metodo == MetodoSites.DNS_PRIVADO) fluxo.abrirDns() else fluxo.avancar()
     }
 
     fun mudar(novo: ConfigBloqueio) {
@@ -140,7 +171,9 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
     }
 
     private fun gravar(sistema: Sistema) {
-        sistema.salvarConfig(rascunho)
+        // Sites e pausas têm telas próprias: o rascunho pode ser mais velho que o salvo.
+        val salva = sistema.lerConfig() ?: rascunho
+        sistema.salvarConfig(rascunho.copy(metodoSites = salva.metodoSites, provedorId = salva.provedorId, pausas = salva.pausas))
         bloqueioSalvo = !fluxo.primeiroUso
         fluxo = fluxo.avancar()
     }

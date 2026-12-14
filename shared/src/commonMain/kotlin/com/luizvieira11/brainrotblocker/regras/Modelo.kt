@@ -1,5 +1,7 @@
 package com.luizvieira11.brainrotblocker.regras
 
+import com.luizvieira11.brainrotblocker.sites.PROVEDOR_PADRAO
+
 sealed interface Alvo {
     data object Navegador : Alvo
 }
@@ -32,7 +34,10 @@ data class CotaPausas(
     val semLimite: Boolean = false,
 )
 
-/** Um único bloqueio (spec 6.1). Os campos de sites entram na Etapa 9. */
+/** RN-50. */
+enum class MetodoSites { NENHUM, DNS_PRIVADO, VPN_LOCAL }
+
+/** Um único bloqueio (spec 6.1). */
 data class ConfigBloqueio(
     val recursos: Set<Recurso>,
     val modoExplorar: ModoExplorar = ModoExplorar.SO_BUSCA,
@@ -42,6 +47,8 @@ data class ConfigBloqueio(
     val diasLimite: Set<DiaSemana> = DiaSemana.entries.toSet(),
     val protecaoLigada: Boolean = true,
     val pausas: CotaPausas = CotaPausas(),
+    val metodoSites: MetodoSites = MetodoSites.NENHUM,
+    val provedorId: String = PROVEDOR_PADRAO,
 )
 
 /** RN-61. */

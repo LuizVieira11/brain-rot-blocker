@@ -1,6 +1,9 @@
 package com.luizvieira11.brainrotblocker.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -339,6 +342,44 @@ fun SeletorExplorar(modo: ModoExplorar, aoEscolher: (ModoExplorar) -> Unit) {
                 MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+    }
+}
+
+/** Cartão de escolha única (DESIGN 5.4 e 5.6). */
+@Composable
+fun CartaoOpcao(
+    escolhido: Boolean,
+    icone: DrawableResource,
+    titulo: String,
+    aoEscolher: () -> Unit,
+    selo: String? = null,
+    apoio: @Composable ColumnScope.() -> Unit = {},
+) {
+    Surface(
+        Modifier.fillMaxWidth().selectable(escolhido, role = Role.RadioButton, onClick = aoEscolher),
+        shape = MaterialTheme.shapes.medium,
+        color = if (escolhido) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = if (escolhido) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
+        Row(
+            Modifier.heightIn(min = 72.dp).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            RadioButton(escolhido, onClick = null)
+            Icon(painterResource(icone), null)
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.titleMedium)
+                if (selo != null) {
+                    Text(selo, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                }
+                apoio()
+            }
         }
     }
 }

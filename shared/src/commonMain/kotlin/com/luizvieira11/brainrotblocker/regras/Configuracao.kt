@@ -4,6 +4,7 @@ import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.deteccao.desbloquearQuebrado
 import com.luizvieira11.brainrotblocker.deteccao.monitoraSaude
+import com.luizvieira11.brainrotblocker.sites.provedor
 
 /** RN-02: os padrões dos apps instalados; o TikTok vem marcado mesmo sem estar. */
 fun preSelecao(instalados: Set<AppAlvo>): Set<Recurso> =
@@ -73,6 +74,8 @@ fun ConfigBloqueio.paraMapa(): Map<String, String> = mapOf(
     "protecaoLigada" to protecaoLigada.toString(),
     "pausas" to pausas.porDuracao.entries.joinToString(",") { "${it.key}:${it.value}" },
     "pausasSemLimite" to pausas.semLimite.toString(),
+    "metodoSites" to metodoSites.name,
+    "provedorId" to provedorId,
 )
 
 private inline fun <reified T : Enum<T>> nomes(texto: String): Set<T> =
@@ -111,6 +114,8 @@ fun configDeMapa(mapa: Map<String, String>): ConfigBloqueio? {
             porDuracao = mapa["pausas"]?.let(::cotaDeTexto) ?: padrao.pausas.porDuracao,
             semLimite = mapa["pausasSemLimite"] == "true",
         ),
+        metodoSites = MetodoSites.entries.find { it.name == mapa["metodoSites"] } ?: padrao.metodoSites,
+        provedorId = provedor(mapa["provedorId"].orEmpty()).id,
     )
 }
 

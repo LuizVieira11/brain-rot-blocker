@@ -37,6 +37,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import brainrotblocker.shared.generated.resources.*
 import com.luizvieira11.brainrotblocker.regras.CotaPausas
 import com.luizvieira11.brainrotblocker.regras.MAX_PAUSAS_POR_DURACAO
+import com.luizvieira11.brainrotblocker.regras.MetodoSites
+import com.luizvieira11.brainrotblocker.regras.problemaSites
 import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.pausasDesligadas
 import com.luizvieira11.brainrotblocker.regras.Tema
@@ -45,7 +47,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** DESIGN 5.9. "Proteção de sites" entra na Etapa 9. */
+/** DESIGN 5.9. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Ajustes(sistema: Sistema, estado: EstadoApp, tema: Tema, aoVoltar: () -> Unit, aoEscolherTema: (Tema) -> Unit) {
@@ -151,6 +153,12 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
     }
     val cota = remember(tique) { sistema.lerConfig()?.pausas }
     var editandoPausas by rememberSaveable { mutableStateOf(false) }
+    val sites = remember(tique) {
+        sistema.lerConfig()?.let { config ->
+            val problema = problemaSites(config.metodoSites, dnsAtual(sistema, config), sistema.lerSites(), false)
+            config.metodoSites to (problema != null)
+        }
+    }
     Grupo {
         LinhaPermissao(
             Res.drawable.ic_shield_lock,
@@ -171,6 +179,20 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
                     else -> stringResource(Res.string.pausas_por_dia, cota.porDuracao.values.sum())
                 },
                 aoTocar = { editandoPausas = true },
+            )
+        }
+        sites?.let { (metodo, problema) ->
+            Divisor()
+            LinhaPermissao(
+                Res.drawable.ic_language,
+                stringResource(Res.string.sites_titulo),
+                ativa = false,
+                valor = stringResource(
+                    if (metodo == MetodoSites.DNS_PRIVADO) Res.string.dns_privado else Res.string.desligada,
+                ),
+                // RN-41: abre livre; a senha é pedida ao salvar.
+                aoTocar = { estado.fluxo = estado.fluxo.abrirSites() },
+                alerta = problema,
             )
         }
         Divisor()

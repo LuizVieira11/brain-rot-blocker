@@ -85,6 +85,7 @@ fun sessaoLiberada(liberadoAteTma: Long?, tma: Long): Boolean = liberadoAteTma !
 /** RN-41, RN-27, RN-16, RN-44 e RN-46. */
 enum class Operacao(val exigeSenha: Boolean) {
     SALVAR_BLOQUEIO(true), PAUSAR(true), DESLIGAR_ADMIN(true), SENHA(true), HISTORICO(true), PAUSAS(true),
+    SITES(true),
     RETOMAR(false), CANCELAR_ESPERA(false), DESBLOQUEAR_QUEBRADO(false), LIGAR_ADMIN(false),
 }
 
@@ -102,6 +103,13 @@ fun edicaoExigeSenha(antes: ConfigBloqueio, depois: ConfigBloqueio): Boolean =
         antes.limiteMin != depois.limiteMin ||
         antes.diasLimite != depois.diasLimite ||
         (antes.protecaoLigada && !depois.protecaoLigada)
+
+fun sitesMudaram(antes: ConfigBloqueio, depois: ConfigBloqueio): Boolean =
+    antes.metodoSites != depois.metodoSites || antes.provedorId != depois.provedorId
+
+/** RN-41: escolher o método saindo de NENHUM só liga mais. */
+fun sitesExigemSenha(antes: ConfigBloqueio, depois: ConfigBloqueio): Boolean =
+    antes.metodoSites != MetodoSites.NENHUM && sitesMudaram(antes, depois)
 
 /** "00:59", "47:59:12": segundos arredondados para cima. */
 fun contagem(ms: Long): String {

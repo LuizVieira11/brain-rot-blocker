@@ -11,7 +11,7 @@ class FluxoSenhaTest {
     @Test
     fun `spec 4-1 primeiro uso passa pela senha e Agora nao vai ao Inicio`() {
         val quando = Fluxo(Pagina.QUANDO, primeiroUso = true)
-        val senha = quando.avancar()
+        val senha = quando.avancar().avancar()
         assertEquals(Pagina.SENHA, senha.pagina)
         assertEquals(Pagina.INICIO, senha.avancar().pagina)
         assertFalse(senha.avancar().primeiroUso)

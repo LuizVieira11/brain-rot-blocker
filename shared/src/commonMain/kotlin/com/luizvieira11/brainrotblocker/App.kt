@@ -17,6 +17,7 @@ import com.luizvieira11.brainrotblocker.ui.Ajustes
 import com.luizvieira11.brainrotblocker.ui.BoasVindas
 import com.luizvieira11.brainrotblocker.ui.Divulgacao
 import com.luizvieira11.brainrotblocker.ui.Esqueci
+import com.luizvieira11.brainrotblocker.ui.GuiaDns
 import com.luizvieira11.brainrotblocker.ui.EstadoApp
 import com.luizvieira11.brainrotblocker.ui.Historico
 import com.luizvieira11.brainrotblocker.ui.Inicio
@@ -29,6 +30,7 @@ import com.luizvieira11.brainrotblocker.ui.Pronto
 import com.luizvieira11.brainrotblocker.ui.QuandoBloquear
 import com.luizvieira11.brainrotblocker.ui.SenhaTela
 import com.luizvieira11.brainrotblocker.ui.Sistema
+import com.luizvieira11.brainrotblocker.ui.Sites
 import com.luizvieira11.brainrotblocker.ui.TemaDoApp
 
 /** [botaoVoltar] liga o voltar do sistema: recebe se deve interceptar e o que fazer. */
@@ -62,6 +64,8 @@ fun App(sistema: Sistema, botaoVoltar: @Composable (Boolean, () -> Unit) -> Unit
                 Pagina.PEDIR_SENHA -> PedirSenha(sistema, estado, voltar)
                 Pagina.ESQUECI -> Esqueci(sistema, estado, voltar)
                 Pagina.HISTORICO -> Historico(sistema, voltar)
+                Pagina.SITES -> Sites(sistema, estado, voltar)
+                Pagina.DNS -> GuiaDns(sistema, estado, voltar)
             }
         }
     }

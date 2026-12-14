@@ -17,6 +17,9 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
 
 android {
@@ -55,5 +58,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // Robolectric 4.18.1 não decodifica o caminho do android-all: com espaço em ~/.m2 ele não carrega.
+            all { it.systemProperty("maven.repo.local", rootDir.resolve(".gradle/m2").path) }
+        }
     }
 }

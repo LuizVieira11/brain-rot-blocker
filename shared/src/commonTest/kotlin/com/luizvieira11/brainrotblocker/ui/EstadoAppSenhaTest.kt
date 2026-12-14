@@ -6,6 +6,10 @@ import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.CotaPausas
 import com.luizvieira11.brainrotblocker.regras.EstadoSenha
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
+import com.luizvieira11.brainrotblocker.regras.MetodoSites
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
+import com.luizvieira11.brainrotblocker.sites.LeituraDns
+import com.luizvieira11.brainrotblocker.sites.PROVEDOR_PADRAO
 import com.luizvieira11.brainrotblocker.regras.Evento
 import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.Recurso
@@ -23,6 +27,15 @@ private class SistemaFalso(var senha: EstadoSenha) : Sistema {
     var config: ConfigBloqueio? = ConfigBloqueio(setOf(Recurso.YT_SHORTS))
     var adminDesativado = false
     var ativo = false
+    var sites = EstadoSites()
+
+    override fun dnsPrivado() = LeituraDns(ativo = false, nome = null, temRede = true)
+    override fun abrirRede() = true
+    override fun copiar(texto: String) = Unit
+    override fun lerSites() = sites
+    override fun salvarSites(sites: EstadoSites) {
+        this.sites = sites
+    }
 
     override fun lerSenha() = senha
     override fun salvarSenha(senha: EstadoSenha) {
@@ -231,5 +244,68 @@ class EstadoAppSenhaTest {
         estado.fluxo = requireNotNull(estado.fluxo.voltar())
         estado.concluirPedido(sistema, 1_000)
         assertEquals(Pagina.SENHA, estado.fluxo.pagina)
+    }
+
+    private val comDns = ConfigBloqueio(setOf(Recurso.YT_SHORTS), metodoSites = MetodoSites.DNS_PRIVADO)
+
+    @Test
+    fun `RN-41 RN-50 trocar o metodo com senha so grava depois da senha e zera o estado dos sites`() {
+        sistema.config = comDns
+        sistema.sites = EstadoSites(jaFuncionou = true)
+        estado.fluxo = estado.fluxo.abrirAjustes().abrirSites()
+        estado.salvarSites(sistema, MetodoSites.NENHUM, PROVEDOR_PADRAO)
+        assertEquals(Pagina.PEDIR_SENHA, estado.fluxo.pagina)
+        assertEquals(Operacao.SITES, estado.pendente)
+        assertEquals(comDns, sistema.config)
+        assertEquals(EstadoSites(jaFuncionou = true), sistema.sites)
+
+        estado.concluirPedido(sistema, 1_000)
+        assertEquals(MetodoSites.NENHUM, sistema.config?.metodoSites)
+        assertEquals(EstadoSites(), sistema.sites)
+        assertEquals(Pagina.AJUSTES, estado.fluxo.pagina)
+        assertNull(estado.sitesPendentes)
+    }
+
+    @Test
+    fun `RN-41 ligar o DNS a partir de NENHUM grava sem senha e abre o guia`() {
+        estado.fluxo = estado.fluxo.abrirSites()
+        estado.salvarSites(sistema, MetodoSites.DNS_PRIVADO, PROVEDOR_PADRAO)
+        assertEquals(Pagina.DNS, estado.fluxo.pagina)
+        assertEquals(comDns, sistema.config)
+        assertNull(estado.pendente)
+    }
+
+    @Test
+    fun `RN-50 spec 4-1 voltar ao Quando e continuar preserva os sites e as pausas salvos`() {
+        val estado = EstadoApp(primeiroUso = true)
+        sistema.config = null
+        estado.fluxo = Fluxo(Pagina.PRONTO, primeiroUso = true)
+        estado.comecarEdicao(sistema)
+        estado.fluxo = estado.fluxo.avancar()
+        estado.salvar(sistema)
+        estado.salvarSites(sistema, MetodoSites.DNS_PRIVADO, "cloudflare-families")
+        val pausas = CotaPausas(semLimite = true)
+        sistema.config = sistema.config?.copy(pausas = pausas)
+
+        estado.fluxo = estado.fluxo.voltar()!!.voltar()!!
+        assertEquals(Pagina.QUANDO, estado.fluxo.pagina)
+        estado.salvar(sistema)
+
+        assertEquals(MetodoSites.DNS_PRIVADO, sistema.config?.metodoSites)
+        assertEquals("cloudflare-families", sistema.config?.provedorId)
+        assertEquals(pausas, sistema.config?.pausas)
+    }
+
+    @Test
+    fun `RN-42 sair do app descarta a troca de sites pendente`() {
+        sistema.config = comDns
+        estado.fluxo = estado.fluxo.abrirAjustes().abrirSites()
+        estado.salvarSites(sistema, MetodoSites.NENHUM, PROVEDOR_PADRAO)
+        assertEquals(MetodoSites.NENHUM to PROVEDOR_PADRAO, estado.sitesPendentes)
+        estado.aoSairDoApp()
+        assertEquals(Pagina.SITES, estado.fluxo.pagina)
+        assertNull(estado.sitesPendentes)
+        estado.concluirPedido(sistema, 1_000)
+        assertEquals(comDns, sistema.config)
     }
 }

@@ -1,6 +1,8 @@
 package com.luizvieira11.brainrotblocker.regras
 
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
+import com.luizvieira11.brainrotblocker.sites.EstadoDns
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
 
 private const val PASSO_FAIXA_MS = 5 * MINUTO_MS
 private const val PASSOS_EM_8_DIAS = 8 * 24 * 12
@@ -14,18 +16,37 @@ fun servicoLigado(habilitados: String?, pacote: String, classe: String): Boolean
 sealed interface Problema {
     data object Acessibilidade : Problema
     data class Quebrada(val app: AppAlvo) : Problema
+    data class Sites(val navegadores: Boolean) : Problema
     data object Bateria : Problema
 }
 
 enum class EstadoGeral { PROTEGIDO, PARCIAL, DESLIGADO }
 
 /** RN-63, na ordem em que o Início lista. */
-fun problemas(acessibilidadeLigada: Boolean, quebrados: List<AppAlvo>, bateriaOtimizada: Boolean): List<Problema> =
+fun problemas(
+    acessibilidadeLigada: Boolean,
+    quebrados: List<AppAlvo>,
+    bateriaOtimizada: Boolean,
+    sites: Problema.Sites? = null,
+): List<Problema> =
     buildList {
         if (!acessibilidadeLigada) add(Problema.Acessibilidade)
         quebrados.forEach { add(Problema.Quebrada(it)) }
+        if (sites != null) add(sites)
         if (bateriaOtimizada) add(Problema.Bateria)
     }
+
+/** RN-63. [navegadores]: a RN-58 está ativa. Sem rede não se conclui: vale o último estado. */
+fun problemaSites(metodo: MetodoSites, dns: EstadoDns, sites: EstadoSites, navegadores: Boolean): Problema.Sites? {
+    // A VPN é da Etapa 10.
+    if (metodo != MetodoSites.DNS_PRIVADO) return null
+    val desligado = when (dns) {
+        EstadoDns.VERIFICADO -> false
+        EstadoDns.SEM_REDE -> sites.desligadoPorFora
+        else -> true
+    }
+    return if (desligado) Problema.Sites(navegadores) else null
+}
 
 /** RN-32 e RN-63. */
 fun estadoGeral(problemas: List<Problema>): EstadoGeral = when {

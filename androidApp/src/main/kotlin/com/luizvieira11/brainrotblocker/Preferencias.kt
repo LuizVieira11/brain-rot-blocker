@@ -24,10 +24,13 @@ import com.luizvieira11.brainrotblocker.regras.atualizarTma
 import com.luizvieira11.brainrotblocker.regras.configDeMapa
 import com.luizvieira11.brainrotblocker.regras.estadoTempoDeMapa
 import com.luizvieira11.brainrotblocker.regras.paraMapa
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
+import com.luizvieira11.brainrotblocker.sites.estadoSitesDeMapa
+import com.luizvieira11.brainrotblocker.sites.paraMapa
 
 /**
- * Spec 6.2: SharedPreferences privadas. `config` só as telas gravam; `saude`, só o serviço. `tempo`, `senha` e
- * `historico` têm mais de um escritor (telas, serviço e receiver): sempre ler, alterar e gravar na thread
+ * Spec 6.2: SharedPreferences privadas. `config` só as telas gravam; `saude`, só o serviço. `tempo`, `senha`,
+ * `sites` e `historico` têm mais de um escritor (telas, serviço e receiver): sempre ler, alterar e gravar na thread
  * principal, sem suspensão no meio.
  */
 internal class Preferencias(context: Context) {
@@ -38,6 +41,22 @@ internal class Preferencias(context: Context) {
 
     private val senha = context.getSharedPreferences("senha", Context.MODE_PRIVATE)
     private val historico = context.getSharedPreferences("historico", Context.MODE_PRIVATE)
+    private val sites = context.getSharedPreferences("sites", Context.MODE_PRIVATE)
+
+    fun lerSites(): EstadoSites =
+        estadoSitesDeMapa(sites.all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap())
+
+    fun salvarSites(estado: EstadoSites) {
+        val edicao = sites.edit().clear()
+        estado.paraMapa().forEach { (chave, valor) -> edicao.putString(chave, valor) }
+        edicao.apply()
+    }
+
+    fun ouvirSites(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sites.registerOnSharedPreferenceChangeListener(ouvinte)
+
+    fun deixarDeOuvirSites(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sites.unregisterOnSharedPreferenceChangeListener(ouvinte)
 
     /** Como gravado: a remoção pelo "esqueci" (RN-44) é conferida por quem lê. */
     fun lerSenha(): EstadoSenha =

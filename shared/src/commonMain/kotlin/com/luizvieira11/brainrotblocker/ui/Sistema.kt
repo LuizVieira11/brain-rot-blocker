@@ -9,6 +9,8 @@ import com.luizvieira11.brainrotblocker.regras.TipoEvento
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.TextoPausa
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
+import com.luizvieira11.brainrotblocker.sites.LeituraDns
 
 data class Permissoes(val acessibilidade: Boolean, val bateriaLiberada: Boolean, val notificacoes: Boolean)
 
@@ -64,4 +66,15 @@ interface Sistema {
     fun desativarAdmin()
 
     fun dataHora(epochMs: Long): String
+
+    /** RN-52: o DNS Privado da rede padrão agora. */
+    fun dnsPrivado(): LeituraDns
+
+    /** Falso: a tela do sistema não abriu. */
+    fun abrirRede(): Boolean
+    fun copiar(texto: String)
+
+    /** O serviço grava o mesmo: ler, alterar e gravar na mesma chamada, sem suspender. */
+    fun lerSites(): EstadoSites
+    fun salvarSites(sites: EstadoSites)
 }

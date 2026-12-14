@@ -249,6 +249,7 @@ fun PedirSenha(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
             Operacao.SENHA -> stringResource(Res.string.para_senha)
             Operacao.HISTORICO -> stringResource(Res.string.para_historico)
             Operacao.PAUSAS -> stringResource(Res.string.para_pausas)
+            Operacao.SITES -> stringResource(Res.string.para_sites)
             else -> null
         }
         if (motivo != null) Text(motivo, style = MaterialTheme.typography.bodyLarge)
@@ -370,6 +371,8 @@ fun Historico(sistema: Sistema, aoVoltar: () -> Unit) {
                                 TipoEvento.AJUSTE_HORA -> Res.string.evento_ajuste_hora
                                 TipoEvento.DESBLOQUEIO_QUEBRADA -> Res.string.evento_desbloqueio_quebrada
                                 TipoEvento.ESQUECI_INICIADA -> Res.string.evento_esqueci
+                                TipoEvento.DNS_DESLIGADO -> Res.string.evento_dns_desligado
+                                TipoEvento.NAVEGADORES_BLOQUEADOS -> Res.string.evento_navegadores
                             },
                         ),
                         style = MaterialTheme.typography.bodyLarge,

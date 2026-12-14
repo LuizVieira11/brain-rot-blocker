@@ -1,6 +1,5 @@
 package com.luizvieira11.brainrotblocker.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -24,9 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -106,49 +102,29 @@ fun QuandoBloquear(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         )
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Modo.entries.forEach { modo ->
-                CartaoModo(modo, modo == config.modo) { estado.mudar(estado.rascunho.copy(modo = modo)) }
+                CartaoOpcao(
+                    modo == config.modo,
+                    iconeDoModo(modo),
+                    stringResource(nomeDoModo(modo)),
+                    { estado.mudar(estado.rascunho.copy(modo = modo)) },
+                ) {
+                    Text(
+                        stringResource(
+                            when (modo) {
+                                Modo.SEMPRE -> Res.string.modo_sempre_apoio
+                                Modo.HORARIOS -> Res.string.modo_horarios_apoio
+                                Modo.LIMITE_DIARIO -> Res.string.modo_limite_apoio
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
         when (config.modo) {
             Modo.SEMPRE -> Unit
             Modo.HORARIOS -> Horarios(sistema.hora24, config, estado::mudar)
             Modo.LIMITE_DIARIO -> Limite(sistema, config, estado::mudar)
-        }
-    }
-}
-
-@Composable
-private fun CartaoModo(modo: Modo, escolhido: Boolean, aoEscolher: () -> Unit) {
-    Surface(
-        Modifier.fillMaxWidth().selectable(escolhido, role = Role.RadioButton, onClick = aoEscolher),
-        shape = MaterialTheme.shapes.medium,
-        color = if (escolhido) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        border = if (escolhido) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-    ) {
-        Row(
-            Modifier.heightIn(min = 72.dp).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            RadioButton(escolhido, onClick = null)
-            Icon(painterResource(iconeDoModo(modo)), null)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(nomeDoModo(modo)), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(
-                        when (modo) {
-                            Modo.SEMPRE -> Res.string.modo_sempre_apoio
-                            Modo.HORARIOS -> Res.string.modo_horarios_apoio
-                            Modo.LIMITE_DIARIO -> Res.string.modo_limite_apoio
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
         }
     }
 }

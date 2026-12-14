@@ -135,6 +135,26 @@ Para anotar o tempo do hash, o log precisa estar gravando. Use uma senha que voc
 - [ ] Reiniciar durante uma pausa: a contagem e o uso do dia continuam.
 - [ ] No fim, remover a senha e desativar o administrador.
 
+## E. DNS Privado e navegadores (Etapa 9)
+
+Anote antes o que está em DNS privado nas Configurações, para voltar no fim. Se ficar sem internet, volte o DNS privado para "Automático".
+
+- [ ] Início > Sites > DNS privado > Continuar: o guia abre; copiar o endereço, "Abrir configurações" abre uma tela? Caminho do menu no Motorola: ______
+- [ ] "Já configurei, verificar" diz que está protegido, no Wi-Fi e nos dados móveis.
+- [ ] No Chrome, um site adulto e um domínio de teste de malware não abrem.
+- [ ] Chrome > "DNS seguro" com outro provedor: anotar se o site adulto passa a abrir (contorno conhecido): ______
+- [ ] Desligar o DNS privado sem senha: notificação e aviso no Início; o Chrome continua abrindo.
+- [ ] Com senha e o DNS já verificado, desligar: o Chrome volta à tela inicial; outros apps abrem normalmente; "Religar" não pede senha.
+- [ ] Com os navegadores bloqueados: pausar não libera; um login de app que abre aba do Chrome fica bloqueado; uma página dentro de outro app continua abrindo.
+- [ ] Com os navegadores bloqueados, instalar outro navegador pela Play: também é bloqueado.
+- [ ] Reiniciar com os navegadores bloqueados: continuam bloqueados.
+- [ ] Com os navegadores bloqueados, desativar o Chrome no app info e reativar: o Chrome volta a ser bloqueado.
+- [ ] Com senha e o DNS verificado, trocar de provedor em Sites: não chega notificação e o Chrome continua abrindo; depois de colar o endereço novo, "Verificar" confirma no Wi-Fi e nos dados móveis.
+- [ ] Entrar num Wi-Fi com tela de login: a tela de login abre.
+- [ ] Religar o DNS: o Chrome abre. Em Sites, "Desligado" pede a senha.
+- [ ] Telas novas em português, tema claro e fonte a 200% sem cortes; TalkBack lê o botão de copiar.
+- [ ] No fim, Sites em "Desligado", remover a senha e voltar o DNS privado ao que era. Bateria gasta em 1 dia: ____
+
 ## Ao terminar
 
 `Remove-Chaves`, desligar e ligar o serviço, Ctrl+C no log.
