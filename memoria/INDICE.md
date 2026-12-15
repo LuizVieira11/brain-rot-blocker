@@ -1,7 +1,7 @@
 # Memória do projeto — BrainRotBlocker
 
 ## Estado atual (2026-12-15)
-- Etapas 0 a 11 commitadas (`b77746b`, Etapa 11 com pausa livre de senha e 459 testes). Refactor completo (`/untangle-codebase`, D1–D7) implementado, revisado e aprovado pelo `reviewer` (**450 testes verdes**, 0 falhas/erros/ignorados, Graphify atualizado: `2201 nodes, 5638 edges, 126 communities`) e validado no emulador API 37 (sem limpar `SharedPreferences`). Aguarda teste físico no Motorola (`testes/roteiro-motorola.md`, seção G) e commit do refactor quando o usuário pedir.
+- Etapas 0 a 11 commitadas (`b77746b`). Refactor `/untangle-codebase` (D1–D7, commit `5011441`) e compressão do build `release` (R8 + `isShrinkResources` + `localeFilters` + remoção de `compose.uiTooling` em `shared/androidMain`; APK release 2,86 MB vs debug 33,52 MB; **450 testes verdes**, 0 falhas/erros/ignorados) concluídos. Aguarda teste físico no Motorola (`testes/roteiro-motorola.md`, seção G).
 - Só sobraram as chaves de debug `exportar_arvore` e `simular_quebra`; o resto é pelas telas.
 
 ## Arquivos

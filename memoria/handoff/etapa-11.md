@@ -1,6 +1,6 @@
 # Etapa 11 + `/untangle-codebase` — onde parou (2026-12-15)
 
-Etapa 11 (7 ajustes + pausa permitida sem senha) commitada em `b77746b`. Em seguida foi executado o refactor `/untangle-codebase` (D1–D7), aprovado pelo `reviewer` (`APROVADO COM TESTE MANUAL PENDENTE`, **450 testes verdes**, Graphify atualizado) e validado no emulador (`emulator-5554`, API 37). Aguarda apenas teste físico no Motorola (`testes/roteiro-motorola.md`, seção G) e commit do refactor quando o usuário pedir.
+Etapa 11 (7 ajustes + pausa permitida sem senha) commitada em `b77746b`. Em seguida foi executado o refactor `/untangle-codebase` (D1–D7, commit `5011441`), aprovado pelo `reviewer` (`APROVADO COM TESTE MANUAL PENDENTE`, **450 testes verdes**, Graphify atualizado) e validado no emulador (`emulator-5554`, API 37), e ativada a compressão/minificação R8 no build `release` (2,86 MB vs 33,52 MB no `debug`). Aguarda apenas teste físico no Motorola (`testes/roteiro-motorola.md`, seção G).
 
 ## Resumo do `/untangle-codebase` (D1–D7)
 - **Código morto removido:** template KMP (`Greeting*`, `Platform*`, `SharedCommonTest`, `SharedLogicAndroidHostTest`), resquícios pós-`PAUSAR(false)` (`pausaLiberada`, `minutosPausa`, `para_pausar`), `Operacao.RELIGAR_VPN`, parâmetro `antes` de `vpnDesligadaPeloApp()`, `carregando` de `RodapeAcao` e `app != AppAlvo.TIKTOK` redundante em `Saude.kt`.
@@ -12,4 +12,4 @@ Etapa 11 (7 ajustes + pausa permitida sem senha) commitada em `b77746b`. Em segu
 - Instalação sobre dados existentes sem limpar `SharedPreferences` (`2 items blocked · sites protected by VPN`), abertura da `FolhaPausa`, `GuiaDns` com botão Voltar do sistema e `logcat` sem erros (`AndroidRuntime:E` vazio).
 
 ## Próximo passo
-1. Usuário: `testes/roteiro-motorola.md`, seção **G** (e avisar quando quiser commitar o refactor).
+1. Usuário: `testes/roteiro-motorola.md`, seção **G** (e itens pontuais pendentes das seções A/D/E/F).
