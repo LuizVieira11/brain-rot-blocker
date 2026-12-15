@@ -10,7 +10,10 @@ import com.luizvieira11.brainrotblocker.regras.contarItens
 import com.luizvieira11.brainrotblocker.regras.faixasValidas
 import com.luizvieira11.brainrotblocker.regras.preSelecao
 
-enum class Pagina { BOAS_VINDAS, PERMISSOES, DIVULGACAO, PRONTO, O_QUE, QUANDO, INICIO, AJUSTES, SENHA, PEDIR_SENHA, ESQUECI, HISTORICO, SITES, DNS }
+enum class Pagina {
+    BOAS_VINDAS, PERMISSOES, DIVULGACAO, PRONTO, O_QUE, QUANDO, INICIO, AJUSTES, SENHA, PEDIR_SENHA, ESQUECI, HISTORICO,
+    SITES, DNS, DIVULGACAO_VPN, VPN,
+}
 
 /** Navegação por estado (spec 4). [origem]: para onde a divulgação e o pedido de senha devolvem. */
 data class Fluxo(
@@ -28,7 +31,7 @@ data class Fluxo(
         Pagina.O_QUE -> copy(pagina = Pagina.QUANDO)
         // Spec 4.1, passos 6 e 7: sites e senha e só aparece no primeiro uso.
         Pagina.QUANDO -> copy(pagina = if (primeiroUso) Pagina.SITES else Pagina.INICIO)
-        Pagina.SITES, Pagina.DNS -> copy(pagina = if (primeiroUso) Pagina.SENHA else sitesDe)
+        Pagina.SITES, Pagina.DNS, Pagina.VPN -> copy(pagina = if (primeiroUso) Pagina.SENHA else sitesDe)
         Pagina.SENHA -> copy(pagina = Pagina.INICIO, primeiroUso = false)
         else -> this
     }
@@ -55,7 +58,8 @@ data class Fluxo(
             Pagina.ESQUECI -> Pagina.PEDIR_SENHA
             Pagina.HISTORICO -> Pagina.AJUSTES
             Pagina.SITES -> if (primeiroUso) Pagina.QUANDO else sitesDe
-            Pagina.DNS -> Pagina.SITES
+            Pagina.DNS, Pagina.VPN -> Pagina.SITES
+            Pagina.DIVULGACAO_VPN -> origem
         }
         return copy(pagina = anterior)
     }
@@ -73,6 +77,10 @@ data class Fluxo(
     fun abrirSites(): Fluxo = copy(pagina = Pagina.SITES, sitesDe = pagina)
 
     fun abrirDns(): Fluxo = copy(pagina = Pagina.DNS)
+
+    fun abrirVpn(): Fluxo = copy(pagina = Pagina.VPN)
+
+    fun abrirDivulgacaoVpn(): Fluxo = copy(pagina = Pagina.DIVULGACAO_VPN, origem = pagina)
 
     fun editar(): Fluxo = copy(pagina = Pagina.O_QUE)
 

@@ -12,11 +12,13 @@ import com.luizvieira11.brainrotblocker.regras.TextoPausa
 
 private const val CANAL_AVISOS = "avisos"
 private const val CANAL_PAUSA = "pausa"
+private const val CANAL_VPN = "vpn"
 
 /** Fora do intervalo de `AppAlvo.ordinal`, usado pelos avisos da RN-13. */
 private const val ID_PAUSA = 100
 private const val ID_SENHA = 101
 private const val ID_SITES = 102
+internal const val ID_VPN = 103
 
 private fun abrirApp(context: Context): PendingIntent = PendingIntent.getActivity(
     context,
@@ -67,8 +69,23 @@ internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNoti
 /** RN-44. */
 internal fun notificarSenhaRemovida(context: Context, textos: TextoNotificacao) = avisar(context, ID_SENHA, textos)
 
-/** RN-53. */
+/** RN-53 e RN-56. */
 internal fun notificarSites(context: Context, textos: TextoNotificacao) = avisar(context, ID_SITES, textos)
+
+/** Notificação contínua do serviço VPN em primeiro plano. */
+internal fun notificacaoVpn(context: Context, textos: TextoNotificacao): Notification {
+    val gerente = context.getSystemService(NotificationManager::class.java)
+    gerente.createNotificationChannel(
+        NotificationChannel(CANAL_VPN, textos.canal, NotificationManager.IMPORTANCE_LOW),
+    )
+    return Notification.Builder(context, CANAL_VPN)
+        .setSmallIcon(R.drawable.ic_notificacao)
+        .setContentTitle(textos.titulo)
+        .setContentText(textos.texto)
+        .setOngoing(true)
+        .setContentIntent(abrirApp(context))
+        .build()
+}
 
 private fun avisar(context: Context, id: Int, textos: TextoNotificacao) {
     val gerente = context.getSystemService(NotificationManager::class.java)

@@ -19,6 +19,9 @@ import com.luizvieira11.brainrotblocker.regras.sitesExigemSenha
 import com.luizvieira11.brainrotblocker.regras.sitesMudaram
 import com.luizvieira11.brainrotblocker.sites.EstadoSites
 import com.luizvieira11.brainrotblocker.regras.temSenha
+import com.luizvieira11.brainrotblocker.sites.dominioValido
+import com.luizvieira11.brainrotblocker.sites.normalizarDominio
+import com.luizvieira11.brainrotblocker.sites.vpnDesligadaPeloApp
 
 /** Sobrevive à recriação da tela (tema, idioma). Não guarda nada do Android. */
 class EstadoApp(primeiroUso: Boolean) : ViewModel() {
@@ -63,6 +66,7 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
             pendente = null
             pausasPendentes = null
             sitesPendentes = null
+            siteRemoverPendente = null
         }
     }
 
@@ -103,6 +107,9 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
             Operacao.RETOMAR, Operacao.CANCELAR_ESPERA, Operacao.DESBLOQUEAR_QUEBRADO, Operacao.LIGAR_ADMIN -> Unit
             Operacao.PAUSAS -> pausasPendentes?.let { gravarPausas(sistema, it) }
             Operacao.SITES -> sitesPendentes?.let { gravarSites(sistema, it.first, it.second) }
+            Operacao.DESLIGAR_VPN -> executarDesligarVpn(sistema)
+            Operacao.REMOVER_SITE -> siteRemoverPendente?.let { executarRemoverSite(sistema, it) }
+            Operacao.RELIGAR_VPN -> Unit
         }
     }
 
@@ -141,12 +148,56 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         val antes = sistema.lerConfig() ?: return
         val nova = antes.copy(metodoSites = metodo, provedorId = provedorId)
         if (sitesMudaram(antes, nova)) {
+            if (antes.metodoSites == MetodoSites.VPN_LOCAL && metodo != MetodoSites.VPN_LOCAL) {
+                sistema.desligarVpn()
+            }
             // RN-58: "já funcionou" conta desde a última troca. Zera antes: o serviço reage à config.
             sistema.salvarSites(EstadoSites())
             sistema.salvarConfig(nova)
         }
         sitesPendentes = null
-        fluxo = if (metodo == MetodoSites.DNS_PRIVADO) fluxo.abrirDns() else fluxo.avancar()
+        fluxo = when (metodo) {
+            MetodoSites.DNS_PRIVADO -> fluxo.abrirDns()
+            MetodoSites.VPN_LOCAL -> fluxo.abrirVpn()
+            MetodoSites.NENHUM -> fluxo.avancar()
+        }
+    }
+
+    var siteRemoverPendente by mutableStateOf<String?>(null)
+        private set
+
+    fun desligarVpnPeloApp(sistema: Sistema) {
+        pedir(Operacao.DESLIGAR_VPN, sistema) { executarDesligarVpn(sistema) }
+    }
+
+    private fun executarDesligarVpn(sistema: Sistema) {
+        sistema.salvarSites(vpnDesligadaPeloApp(sistema.lerSites()))
+        sistema.desligarVpn()
+    }
+
+    fun religarVpn(sistema: Sistema, aoResultado: (Boolean) -> Unit) {
+        sistema.ligarVpn(aoResultado)
+    }
+
+    fun adicionarSitePessoal(sistema: Sistema, entrada: String): Boolean {
+        val dominio = normalizarDominio(entrada)
+        if (!dominioValido(dominio)) return false
+        val config = sistema.lerConfig() ?: return false
+        if (dominio !in config.listaPessoal) {
+            sistema.salvarConfig(config.copy(listaPessoal = config.listaPessoal + dominio))
+        }
+        return true
+    }
+
+    fun removerSitePessoal(sistema: Sistema, dominio: String) {
+        siteRemoverPendente = dominio
+        pedir(Operacao.REMOVER_SITE, sistema) { executarRemoverSite(sistema, dominio) }
+    }
+
+    private fun executarRemoverSite(sistema: Sistema, dominio: String) {
+        val config = sistema.lerConfig() ?: return
+        sistema.salvarConfig(config.copy(listaPessoal = config.listaPessoal - dominio))
+        siteRemoverPendente = null
     }
 
     fun mudar(novo: ConfigBloqueio) {
@@ -173,7 +224,14 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
     private fun gravar(sistema: Sistema) {
         // Sites e pausas têm telas próprias: o rascunho pode ser mais velho que o salvo.
         val salva = sistema.lerConfig() ?: rascunho
-        sistema.salvarConfig(rascunho.copy(metodoSites = salva.metodoSites, provedorId = salva.provedorId, pausas = salva.pausas))
+        sistema.salvarConfig(
+            rascunho.copy(
+                metodoSites = salva.metodoSites,
+                provedorId = salva.provedorId,
+                pausas = salva.pausas,
+                listaPessoal = salva.listaPessoal,
+            ),
+        )
         bloqueioSalvo = !fluxo.primeiroUso
         fluxo = fluxo.avancar()
     }

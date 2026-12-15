@@ -8,6 +8,8 @@ import android.content.ClipboardManager
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.VpnService
 import android.content.ComponentName
 import android.content.Context
 import android.content.ActivityNotFoundException
@@ -75,6 +77,7 @@ private object RedeAtual : ConnectivityManager.NetworkCallback() {
 
 internal class SistemaAndroid(
     private val activity: ComponentActivity,
+    private val pedirPermissaoVpn: (Intent, (Boolean) -> Unit) -> Unit = { _, aoResultado -> aoResultado(false) },
     private val pedirPermissaoNotificacoes: () -> Unit,
 ) : Sistema {
     private val preferencias = Preferencias(activity)
@@ -209,6 +212,42 @@ internal class SistemaAndroid(
 
     override fun lerSites() = preferencias.lerSites()
     override fun salvarSites(sites: EstadoSites) = preferencias.salvarSites(sites)
+
+    override fun vpnAtiva(): Boolean = DnsVpnService.ativa
+
+    override fun outraVpnAtiva(): Boolean {
+        if (DnsVpnService.ativa) return false
+        val cm = activity.getSystemService(ConnectivityManager::class.java)
+        return cm.allNetworks.any { rede ->
+            cm.getNetworkCapabilities(rede)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        }
+    }
+
+    override fun ligarVpn(aoResultado: (Boolean) -> Unit) {
+        val preparar = VpnService.prepare(activity)
+        if (preparar == null) {
+            iniciarServicoVpn()
+            aoResultado(true)
+        } else {
+            pedirPermissaoVpn(preparar) { aceitou ->
+                if (aceitou) iniciarServicoVpn()
+                aoResultado(aceitou)
+            }
+        }
+    }
+
+    override fun desligarVpn() {
+        activity.startService(
+            Intent(activity, DnsVpnService::class.java).setAction(DnsVpnService.ACAO_DESLIGAR_APP),
+        )
+    }
+
+    override fun abrirVpnSistema(): Boolean = abrir(Intent(Settings.ACTION_VPN_SETTINGS))
+
+    private fun iniciarServicoVpn() {
+        val intent = Intent(activity, DnsVpnService::class.java).setAction(DnsVpnService.ACAO_LIGAR)
+        activity.startForegroundService(intent)
+    }
 
     override fun agoraEpochMs() = System.currentTimeMillis()
     override fun offsetFusoMin(epochMs: Long) = TimeZone.getDefault().getOffset(epochMs) / 60_000

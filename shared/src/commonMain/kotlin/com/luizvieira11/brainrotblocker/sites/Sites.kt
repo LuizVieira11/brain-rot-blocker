@@ -62,12 +62,30 @@ fun observarDns(antes: EstadoSites, dns: EstadoDns, tma: Long): Pair<EstadoSites
     }
 }
 
+/** RN-56 e RN-58: estado da VPN local; cai por fora quando estava ativa e para. */
+fun observarVpn(antes: EstadoSites, ativa: Boolean, tma: Long): Pair<EstadoSites, Boolean> = when {
+    ativa -> antes.copy(jaFuncionou = true, desligadoPorFora = false) to false
+    !antes.jaFuncionou || antes.desligadoPorFora -> antes to false
+    else -> {
+        val avisa = antes.avisoTma == null || tma - antes.avisoTma >= INTERVALO_AVISO_MS
+        antes.copy(desligadoPorFora = true, avisoTma = if (avisa) tma else antes.avisoTma) to avisa
+    }
+}
+
+/** RN-58: desligar a VPN pelo app (com senha) zera o estado para não travar navegadores. */
+fun vpnDesligadaPeloApp(@Suppress("UNUSED_PARAMETER") antes: EstadoSites): EstadoSites = EstadoSites()
+
+/** DNS privado em modo estrito (hostname definido) conflita com a VPN local de DNS. */
+fun dnsEstritoConflitaComVpn(dns: LeituraDns): Boolean =
+    dns.temRede && dns.ativo && dns.nome != null
+
 /** RN-46: só na passagem de ligado para desligado por fora. */
 fun eventosSites(antes: EstadoSites, depois: EstadoSites, temSenha: Boolean, metodo: MetodoSites): List<TipoEvento> {
     if (antes.desligadoPorFora || !depois.desligadoPorFora) return emptyList()
     // shortcut: senha criada com o DNS já desligado não gera o evento dos navegadores.
+    val queda = if (metodo == MetodoSites.VPN_LOCAL) TipoEvento.VPN_DERRUBADA else TipoEvento.DNS_DESLIGADO
     return listOfNotNull(
-        TipoEvento.DNS_DESLIGADO,
+        queda,
         TipoEvento.NAVEGADORES_BLOQUEADOS.takeIf { navegadoresBloqueados(temSenha, metodo, depois) },
     )
 }

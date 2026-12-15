@@ -155,7 +155,13 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
     var editandoPausas by rememberSaveable { mutableStateOf(false) }
     val sites = remember(tique) {
         sistema.lerConfig()?.let { config ->
-            val problema = problemaSites(config.metodoSites, dnsAtual(sistema, config), sistema.lerSites(), false)
+            val problema = problemaSites(
+                config.metodoSites,
+                dnsAtual(sistema, config),
+                sistema.lerSites(),
+                false,
+                sistema.vpnAtiva(),
+            )
             config.metodoSites to (problema != null)
         }
     }
@@ -188,7 +194,11 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
                 stringResource(Res.string.sites_titulo),
                 ativa = false,
                 valor = stringResource(
-                    if (metodo == MetodoSites.DNS_PRIVADO) Res.string.dns_privado else Res.string.desligada,
+                    when (metodo) {
+                        MetodoSites.DNS_PRIVADO -> Res.string.dns_privado
+                        MetodoSites.VPN_LOCAL -> Res.string.vpn_titulo
+                        MetodoSites.NENHUM -> Res.string.desligada
+                    },
                 ),
                 // RN-41: abre livre; a senha é pedida ao salvar.
                 aoTocar = { estado.fluxo = estado.fluxo.abrirSites() },

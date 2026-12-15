@@ -3,7 +3,7 @@
 Implementada e conferida no emulador (API 37): estados do DNS, avisos, notificação, bloqueio do Chrome com senha, pausa, histórico. Aprovada pelo reviewer com teste manual pendente (396 testes, com as regressões em Robolectric). Commitada em 2026-12-14.
 
 ## Próximo passo
-1. Usuário: `testes/roteiro-motorola.md`, seção E. O filtro de sites (adulto e malware) não foi testado por decisão dele.
+Nenhum: em 2026-12-14 o usuário informou que o teste no Motorola passou. Em 2026-12-13 o filtro de sites (adulto e malware) tinha ficado fora por decisão dele; não confirmado se entrou nesse teste.
 
 ## Limites conhecidos
 - Senha criada depois de o DNS já ter caído não gera o evento "Navegadores bloqueados".

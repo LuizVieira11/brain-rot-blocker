@@ -36,6 +36,11 @@ private class SistemaFalso(var senha: EstadoSenha) : Sistema {
     override fun salvarSites(sites: EstadoSites) {
         this.sites = sites
     }
+    override fun vpnAtiva() = false
+    override fun outraVpnAtiva() = false
+    override fun ligarVpn(aoResultado: (Boolean) -> Unit) = aoResultado(false)
+    override fun desligarVpn() = Unit
+    override fun abrirVpnSistema() = true
 
     override fun lerSenha() = senha
     override fun salvarSenha(senha: EstadoSenha) {

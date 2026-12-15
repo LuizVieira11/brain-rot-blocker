@@ -49,14 +49,14 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 - Confirmar inversão de strings (inglês em `values`, pt em `values-pt`).
 - Pronta quando: primeiro uso completo em pt e en, claro e escuro.
 
-## Etapa 8 — Senha, administrador e histórico — aprovada pelo reviewer em 2026-12-13 (333 testes), falta Motorola (`handoff/etapa-8.md`)
+## Etapa 8 — Senha, administrador e histórico — aprovada pelo reviewer em 2026-12-13 (333 testes), Motorola ok em 2026-12-14 (`handoff/etapa-8.md`)
 - RN-40 a RN-46. Medir o PBKDF2 no aparelho mais fraco.
 
-## Etapa 9 — DNS Privado e navegadores — implementada em 2026-12-13 (396 testes, emulador), aprovada pelo reviewer, falta Motorola (`handoff/etapa-9.md`)
+## Etapa 9 — DNS Privado e navegadores — implementada em 2026-12-13 (396 testes, emulador), aprovada pelo reviewer, Motorola ok em 2026-12-14 (`handoff/etapa-9.md`)
 - RN-50 a RN-54, RN-58, RN-59. Sem serviço novo. Depende da senha.
 
-## Etapa 10 — VPN local de DNS — pendente
-- RN-55 a RN-57. Parser DNS, cache, DoT. Maior volume de código de rede; medir lentidão e bateria.
+## Etapa 10 — VPN local de DNS — implementada em 2026-12-14 (447 testes, emulador API 37), aprovada pelo reviewer, falta Motorola (`handoff/etapa-10.md`)
+- RN-55 a RN-57. Parser DNS, cache TTL, lista pessoal, DoT (porta 853), `DnsVpnService` (`systemExempted`), `BootReceiver`. Falta medir lentidão (10 sites), bateria, app de banco e Android 9 no aparelho.
 
 ## Etapa 11 — Correções e ajustes — criada em 2026-12-13
 Reúne o que o usuário apontar no uso. Posição na ordem em aberto. Antes de codar item que mude regra: texto na spec com o "sim" dele.

@@ -49,6 +49,7 @@ data class ConfigBloqueio(
     val pausas: CotaPausas = CotaPausas(),
     val metodoSites: MetodoSites = MetodoSites.NENHUM,
     val provedorId: String = PROVEDOR_PADRAO,
+    val listaPessoal: List<String> = emptyList(),
 )
 
 /** RN-61. */

@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luizvieira11.brainrotblocker.ui.Ajustes
 import com.luizvieira11.brainrotblocker.ui.BoasVindas
 import com.luizvieira11.brainrotblocker.ui.Divulgacao
+import com.luizvieira11.brainrotblocker.ui.DivulgacaoVpn
 import com.luizvieira11.brainrotblocker.ui.Esqueci
 import com.luizvieira11.brainrotblocker.ui.GuiaDns
 import com.luizvieira11.brainrotblocker.ui.EstadoApp
@@ -31,6 +32,7 @@ import com.luizvieira11.brainrotblocker.ui.QuandoBloquear
 import com.luizvieira11.brainrotblocker.ui.SenhaTela
 import com.luizvieira11.brainrotblocker.ui.Sistema
 import com.luizvieira11.brainrotblocker.ui.Sites
+import com.luizvieira11.brainrotblocker.ui.TelaVpn
 import com.luizvieira11.brainrotblocker.ui.TemaDoApp
 
 /** [botaoVoltar] liga o voltar do sistema: recebe se deve interceptar e o que fazer. */
@@ -66,6 +68,8 @@ fun App(sistema: Sistema, botaoVoltar: @Composable (Boolean, () -> Unit) -> Unit
                 Pagina.HISTORICO -> Historico(sistema, voltar)
                 Pagina.SITES -> Sites(sistema, estado, voltar)
                 Pagina.DNS -> GuiaDns(sistema, estado, voltar)
+                Pagina.DIVULGACAO_VPN -> DivulgacaoVpn(sistema, estado, voltar)
+                Pagina.VPN -> TelaVpn(sistema, estado, voltar)
             }
         }
     }

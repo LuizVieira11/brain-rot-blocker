@@ -4,6 +4,7 @@ import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.deteccao.Saude
 import com.luizvieira11.brainrotblocker.deteccao.desbloquearQuebrado
 import com.luizvieira11.brainrotblocker.deteccao.monitoraSaude
+import com.luizvieira11.brainrotblocker.sites.listaPessoalDeTexto
 import com.luizvieira11.brainrotblocker.sites.provedor
 
 /** RN-02: os padrões dos apps instalados; o TikTok vem marcado mesmo sem estar. */
@@ -76,6 +77,7 @@ fun ConfigBloqueio.paraMapa(): Map<String, String> = mapOf(
     "pausasSemLimite" to pausas.semLimite.toString(),
     "metodoSites" to metodoSites.name,
     "provedorId" to provedorId,
+    "listaPessoal" to listaPessoal.joinToString(","),
 )
 
 private inline fun <reified T : Enum<T>> nomes(texto: String): Set<T> =
@@ -116,6 +118,7 @@ fun configDeMapa(mapa: Map<String, String>): ConfigBloqueio? {
         ),
         metodoSites = MetodoSites.entries.find { it.name == mapa["metodoSites"] } ?: padrao.metodoSites,
         provedorId = provedor(mapa["provedorId"].orEmpty()).id,
+        listaPessoal = listaPessoalDeTexto(mapa["listaPessoal"].orEmpty()),
     )
 }
 

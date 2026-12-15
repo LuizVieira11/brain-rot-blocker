@@ -15,6 +15,11 @@ import brainrotblocker.shared.generated.resources.sites_desligado_texto
 import brainrotblocker.shared.generated.resources.sites_desligado_titulo
 import brainrotblocker.shared.generated.resources.canal_avisos
 import brainrotblocker.shared.generated.resources.canal_pausa
+import brainrotblocker.shared.generated.resources.canal_vpn
+import brainrotblocker.shared.generated.resources.vpn_derrubada_texto
+import brainrotblocker.shared.generated.resources.vpn_derrubada_titulo
+import brainrotblocker.shared.generated.resources.vpn_notif_texto
+import brainrotblocker.shared.generated.resources.vpn_notif_titulo
 import brainrotblocker.shared.generated.resources.pausado_ate
 import brainrotblocker.shared.generated.resources.retomar
 import brainrotblocker.shared.generated.resources.senha_foi_removida
@@ -62,6 +67,20 @@ suspend fun textoSitesDesligado(navegadores: Boolean): TextoNotificacao = TextoN
     getString(Res.string.canal_avisos),
     getString(Res.string.sites_desligado_titulo),
     getString(if (navegadores) Res.string.aviso_navegadores_texto else Res.string.sites_desligado_texto),
+)
+
+/** RN-56 e RN-58. */
+suspend fun textoVpnDerrubada(navegadores: Boolean): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.vpn_derrubada_titulo),
+    getString(if (navegadores) Res.string.aviso_navegadores_texto else Res.string.vpn_derrubada_texto),
+)
+
+/** Notificação contínua da VPN local. */
+suspend fun textoVpnAtiva(): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_vpn),
+    getString(Res.string.vpn_notif_titulo),
+    getString(Res.string.vpn_notif_texto),
 )
 
 /** RN-24, A-10. */

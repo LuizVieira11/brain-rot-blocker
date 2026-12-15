@@ -100,6 +100,7 @@ private data class Painel(
     val offsetFusoMin: Int,
     val temSenha: Boolean,
     val dns: EstadoDns,
+    val vpnAtiva: Boolean,
 )
 
 private fun lerPainel(sistema: Sistema): Painel {
@@ -111,6 +112,7 @@ private fun lerPainel(sistema: Sistema): Painel {
     val senha = temSenha(sistema.lerSenha(), tempo.tma)
     val sites = sistema.lerSites()
     val dns = dnsAtual(sistema, config)
+    val vpnAtiva = sistema.vpnAtiva()
     // RN-58 depende da Acessibilidade.
     val navegadores = permissoes.acessibilidade && navegadoresBloqueados(senha, config.metodoSites, sites)
     return Painel(
@@ -120,12 +122,13 @@ private fun lerPainel(sistema: Sistema): Painel {
             permissoes.acessibilidade,
             quebrados,
             !permissoes.bateriaLiberada,
-            problemaSites(config.metodoSites, dns, sites, navegadores),
+            problemaSites(config.metodoSites, dns, sites, navegadores, vpnAtiva),
         ),
         agora,
         sistema.offsetFusoMin(agora),
         senha,
         dns,
+        vpnAtiva,
     )
 }
 
@@ -254,10 +257,10 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
                 LinhaPermissao(
                     Res.drawable.ic_public_off,
                     stringResource(
-                        if (config.metodoSites == MetodoSites.DNS_PRIVADO) {
-                            Res.string.sites_resumo_dns
-                        } else {
-                            Res.string.sites_resumo_desligada
+                        when (config.metodoSites) {
+                            MetodoSites.DNS_PRIVADO -> Res.string.sites_resumo_dns
+                            MetodoSites.VPN_LOCAL -> Res.string.sites_resumo_vpn
+                            MetodoSites.NENHUM -> Res.string.sites_resumo_desligada
                         },
                     ),
                     ativa = false,
@@ -359,16 +362,22 @@ private fun Avisos(sistema: Sistema, estado: EstadoApp, painel: Painel, aoMudar:
                     },
                 )
             }
-            is Problema.Sites -> Aviso(
-                Res.drawable.ic_dns,
-                stringResource(Res.string.aviso_sites_titulo),
-                stringResource(if (problema.navegadores) Res.string.religar else Res.string.configurar),
-                // O guia abre livre: religar não pede senha.
-                { estado.fluxo = estado.fluxo.abrirSites().abrirDns() },
-                texto = stringResource(
-                    if (problema.navegadores) Res.string.aviso_navegadores_texto else Res.string.aviso_sites_texto,
-                ),
-            )
+            is Problema.Sites -> {
+                val eVpn = problema.metodo == MetodoSites.VPN_LOCAL
+                Aviso(
+                    if (eVpn) Res.drawable.ic_vpn_lock else Res.drawable.ic_dns,
+                    stringResource(if (eVpn) Res.string.aviso_vpn_titulo else Res.string.aviso_sites_titulo),
+                    stringResource(if (problema.navegadores) Res.string.religar else Res.string.configurar),
+                    // A tela abre livre: religar não pede senha.
+                    {
+                        val s = estado.fluxo.abrirSites()
+                        estado.fluxo = if (eVpn) s.abrirVpn() else s.abrirDns()
+                    },
+                    texto = stringResource(
+                        if (problema.navegadores) Res.string.aviso_navegadores_texto else Res.string.aviso_sites_texto,
+                    ),
+                )
+            }
             Problema.Bateria -> Aviso(
                 Res.drawable.ic_battery_saver,
                 stringResource(Res.string.aviso_bateria),
@@ -438,10 +447,15 @@ private fun CartaoEstado(
                 Color.White,
                 style = MaterialTheme.typography.headlineSmall,
             )
-            val protegeSites = painel.config.metodoSites == MetodoSites.DNS_PRIVADO && painel.dns == EstadoDns.VERIFICADO
+            val protegeSites = (painel.config.metodoSites == MetodoSites.DNS_PRIVADO && painel.dns == EstadoDns.VERIFICADO) ||
+                (painel.config.metodoSites == MetodoSites.VPN_LOCAL && painel.vpnAtiva)
+            val sufixoSites = when {
+                !protegeSites -> ""
+                painel.config.metodoSites == MetodoSites.VPN_LOCAL -> " · ${stringResource(Res.string.sites_protegidos_vpn)}"
+                else -> " · ${stringResource(Res.string.sites_protegidos_dns)}"
+            }
             Text(
-                textoItens(painel.config) +
-                    if (protegeSites) " · ${stringResource(Res.string.sites_protegidos_dns)}" else "",
+                textoItens(painel.config) + sufixoSites,
                 color = Color.White,
                 style = MaterialTheme.typography.bodyLarge,
             )

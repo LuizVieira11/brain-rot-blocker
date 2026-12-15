@@ -250,6 +250,8 @@ fun PedirSenha(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
             Operacao.HISTORICO -> stringResource(Res.string.para_historico)
             Operacao.PAUSAS -> stringResource(Res.string.para_pausas)
             Operacao.SITES -> stringResource(Res.string.para_sites)
+            Operacao.DESLIGAR_VPN -> stringResource(Res.string.para_desligar_vpn)
+            Operacao.REMOVER_SITE -> stringResource(Res.string.para_remover_site)
             else -> null
         }
         if (motivo != null) Text(motivo, style = MaterialTheme.typography.bodyLarge)
@@ -372,6 +374,7 @@ fun Historico(sistema: Sistema, aoVoltar: () -> Unit) {
                                 TipoEvento.DESBLOQUEIO_QUEBRADA -> Res.string.evento_desbloqueio_quebrada
                                 TipoEvento.ESQUECI_INICIADA -> Res.string.evento_esqueci
                                 TipoEvento.DNS_DESLIGADO -> Res.string.evento_dns_desligado
+                                TipoEvento.VPN_DERRUBADA -> Res.string.evento_vpn_derrubada
                                 TipoEvento.NAVEGADORES_BLOQUEADOS -> Res.string.evento_navegadores
                             },
                         ),

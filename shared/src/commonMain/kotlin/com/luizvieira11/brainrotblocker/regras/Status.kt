@@ -16,7 +16,7 @@ fun servicoLigado(habilitados: String?, pacote: String, classe: String): Boolean
 sealed interface Problema {
     data object Acessibilidade : Problema
     data class Quebrada(val app: AppAlvo) : Problema
-    data class Sites(val navegadores: Boolean) : Problema
+    data class Sites(val navegadores: Boolean, val metodo: MetodoSites = MetodoSites.DNS_PRIVADO) : Problema
     data object Bateria : Problema
 }
 
@@ -37,15 +37,23 @@ fun problemas(
     }
 
 /** RN-63. [navegadores]: a RN-58 está ativa. Sem rede não se conclui: vale o último estado. */
-fun problemaSites(metodo: MetodoSites, dns: EstadoDns, sites: EstadoSites, navegadores: Boolean): Problema.Sites? {
-    // A VPN é da Etapa 10.
-    if (metodo != MetodoSites.DNS_PRIVADO) return null
-    val desligado = when (dns) {
-        EstadoDns.VERIFICADO -> false
-        EstadoDns.SEM_REDE -> sites.desligadoPorFora
-        else -> true
+fun problemaSites(
+    metodo: MetodoSites,
+    dns: EstadoDns,
+    sites: EstadoSites,
+    navegadores: Boolean,
+    vpnAtiva: Boolean = false,
+): Problema.Sites? = when (metodo) {
+    MetodoSites.NENHUM -> null
+    MetodoSites.DNS_PRIVADO -> {
+        val desligado = when (dns) {
+            EstadoDns.VERIFICADO -> false
+            EstadoDns.SEM_REDE -> sites.desligadoPorFora
+            else -> true
+        }
+        if (desligado) Problema.Sites(navegadores, MetodoSites.DNS_PRIVADO) else null
     }
-    return if (desligado) Problema.Sites(navegadores) else null
+    MetodoSites.VPN_LOCAL -> if (!vpnAtiva) Problema.Sites(navegadores, MetodoSites.VPN_LOCAL) else null
 }
 
 /** RN-32 e RN-63. */

@@ -77,4 +77,11 @@ interface Sistema {
     /** O serviço grava o mesmo: ler, alterar e gravar na mesma chamada, sem suspender. */
     fun lerSites(): EstadoSites
     fun salvarSites(sites: EstadoSites)
+
+    /** VPN local de DNS (Etapa 10). */
+    fun vpnAtiva(): Boolean
+    fun outraVpnAtiva(): Boolean
+    fun ligarVpn(aoResultado: (Boolean) -> Unit)
+    fun desligarVpn()
+    fun abrirVpnSistema(): Boolean
 }

@@ -2,41 +2,66 @@ package com.luizvieira11.brainrotblocker.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import brainrotblocker.shared.generated.resources.*
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.sites.EstadoDns
 import com.luizvieira11.brainrotblocker.sites.PROVEDORES
+import com.luizvieira11.brainrotblocker.sites.dnsEstritoConflitaComVpn
 import com.luizvieira11.brainrotblocker.sites.estadoDnsPrivado
 import com.luizvieira11.brainrotblocker.sites.observarDns
 import com.luizvieira11.brainrotblocker.sites.provedor
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -82,13 +107,26 @@ fun Sites(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
                 Ponto(false, Res.string.dns_menos_navegador)
             }
             CartaoOpcao(
+                metodo == MetodoSites.VPN_LOCAL,
+                Res.drawable.ic_vpn_lock,
+                stringResource(Res.string.vpn_titulo),
+                { metodo = MetodoSites.VPN_LOCAL },
+            ) {
+                Text(stringResource(Res.string.vpn_descricao), style = MaterialTheme.typography.bodyMedium)
+                Ponto(true, Res.string.vpn_mais_toque)
+                Ponto(false, Res.string.vpn_menos_vaga)
+                Ponto(false, Res.string.vpn_menos_bateria)
+                Ponto(false, Res.string.vpn_menos_fora)
+                Ponto(false, Res.string.dns_menos_navegador)
+            }
+            CartaoOpcao(
                 metodo == MetodoSites.NENHUM,
                 Res.drawable.ic_public_off,
                 stringResource(Res.string.sites_desligado),
                 { metodo = MetodoSites.NENHUM },
             )
         }
-        if (metodo == MetodoSites.DNS_PRIVADO) {
+        if (metodo == MetodoSites.DNS_PRIVADO || metodo == MetodoSites.VPN_LOCAL) {
             Text(
                 stringResource(Res.string.provedor),
                 Modifier.semantics { heading() },
@@ -212,6 +250,282 @@ fun GuiaDns(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
                 )
             }
         }
+        OutlinedButton(
+            onClick = { estado.fluxo = estado.fluxo.avancar() },
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) { Text(stringResource(Res.string.continuar)) }
+    }
+}
+
+/** DESIGN 5.6: divulgação da VPN local no mesmo formato da O3. */
+@Composable
+fun DivulgacaoVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
+    val rolagem = rememberScrollState()
+    var leu by remember { mutableStateOf(false) }
+    var recusadaSistema by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(rolagem.value, rolagem.maxValue) {
+        if (rolagem.maxValue != Int.MAX_VALUE && rolagem.value >= rolagem.maxValue) leu = true
+    }
+    Scaffold(
+        topBar = { BarraSuperior(stringResource(Res.string.vpn_titulo), aoVoltar) },
+        bottomBar = {
+            val recusar: @Composable (Modifier) -> Unit = { modifier ->
+                OutlinedButton(
+                    onClick = aoVoltar,
+                    modifier = modifier.heightIn(min = 56.dp),
+                ) { Text(stringResource(Res.string.vpn_divulgacao_recusar), textAlign = TextAlign.Center) }
+            }
+            val aceitar: @Composable (Modifier) -> Unit = { modifier ->
+                BotaoGradiente(
+                    stringResource(Res.string.vpn_divulgacao_aceitar),
+                    {
+                        estado.religarVpn(sistema) { aceitou ->
+                            if (aceitou) aoVoltar() else recusadaSistema = true
+                        }
+                    },
+                    modifier,
+                    habilitado = leu,
+                )
+            }
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                val margem = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(12.dp)
+                if (LocalDensity.current.fontScale > 1.3f) {
+                    Column(margem, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        aceitar(Modifier.fillMaxWidth())
+                        recusar(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(margem.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        recusar(Modifier.weight(1f).fillMaxHeight())
+                        aceitar(Modifier.weight(1f).fillMaxHeight())
+                    }
+                }
+            }
+        },
+    ) { margens ->
+        Column(
+            Modifier.fillMaxSize().padding(margens).verticalScroll(rolagem).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                painterResource(Res.drawable.ic_vpn_lock),
+                stringResource(Res.string.vpn_titulo),
+                Modifier.size(48.dp),
+                MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                stringResource(Res.string.vpn_divulgacao_titulo),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(stringResource(Res.string.vpn_divulgacao_corpo), style = MaterialTheme.typography.bodyLarge)
+            if (recusadaSistema) {
+                Text(
+                    stringResource(Res.string.vpn_permissao_recusada),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                OutlinedButton(
+                    onClick = { estado.fluxo = estado.fluxo.voltar()?.voltar() ?: estado.fluxo },
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) { Text(stringResource(Res.string.vpn_escolher_dns)) }
+            }
+        }
+    }
+}
+
+/** DESIGN 5.6: controle da VPN local, conflitos e lista pessoal. */
+@Composable
+fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
+    var tique by remember { mutableIntStateOf(0) }
+    val dono = LocalLifecycleOwner.current
+    LaunchedEffect(dono) {
+        dono.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                tique++
+                delay(500)
+            }
+        }
+    }
+    val ativa = remember(tique) { sistema.vpnAtiva() }
+    val outraVpn = remember(tique) { sistema.outraVpnAtiva() }
+    val conflitoDns = remember(tique) { dnsEstritoConflitaComVpn(sistema.dnsPrivado()) }
+    val lista = remember(tique) { sistema.lerConfig()?.listaPessoal.orEmpty() }
+    var entrada by rememberSaveable { mutableStateOf("") }
+    var erroDominio by rememberSaveable { mutableStateOf(false) }
+
+    fun adicionar() {
+        if (estado.adicionarSitePessoal(sistema, entrada)) {
+            entrada = ""
+            erroDominio = false
+            tique++
+        } else {
+            erroDominio = true
+        }
+    }
+
+    Estrutura(stringResource(Res.string.vpn_titulo), aoVoltar) {
+        val corStatus = if (ativa) LocalCores.current.success else MaterialTheme.colorScheme.error
+        Row(
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painterResource(if (ativa) Res.drawable.ic_check_circle else Res.drawable.ic_warning),
+                null,
+                tint = corStatus,
+            )
+            Text(
+                stringResource(if (ativa) Res.string.vpn_ativa else Res.string.vpn_inativa),
+                color = corStatus,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+
+        if (outraVpn) {
+            Text(
+                stringResource(Res.string.vpn_outra_ativa),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedButton(
+                onClick = aoVoltar,
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(stringResource(Res.string.vpn_escolher_dns)) }
+        }
+
+        if (conflitoDns) {
+            Text(
+                stringResource(Res.string.vpn_conflito_dns),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedButton(
+                onClick = { sistema.abrirRede() },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(stringResource(Res.string.abrir_configuracoes)) }
+        }
+
+        if (ativa) {
+            OutlinedButton(
+                onClick = {
+                    estado.desligarVpnPeloApp(sistema)
+                    tique++
+                },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(stringResource(Res.string.vpn_desligar)) }
+        } else {
+            BotaoGradiente(
+                stringResource(Res.string.vpn_ligar),
+                { estado.fluxo = estado.fluxo.abrirDivulgacaoVpn() },
+                Modifier.fillMaxWidth(),
+                habilitado = !outraVpn,
+            )
+        }
+
+        Text(
+            stringResource(Res.string.vpn_sempre),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Text(
+            stringResource(Res.string.vpn_sempre_ativa_titulo),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Grupo {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.vpn_sempre_ativa_texto), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(
+                    onClick = { sistema.abrirVpnSistema() },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(Res.string.vpn_abrir_sistema)) }
+            }
+        }
+
+        Text(
+            stringResource(Res.string.lista_pessoal_titulo),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+        )
+        val campoDominio: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedTextField(
+                value = entrada,
+                onValueChange = {
+                    entrada = it
+                    erroDominio = false
+                },
+                modifier = modifier,
+                label = { Text(stringResource(Res.string.lista_pessoal_dica)) },
+                singleLine = true,
+                isError = erroDominio,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { adicionar() }),
+            )
+        }
+        val botaoAdicionar: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedButton(
+                onClick = ::adicionar,
+                modifier = modifier.heightIn(min = 56.dp),
+            ) { Text(stringResource(Res.string.lista_pessoal_adicionar)) }
+        }
+        if (LocalDensity.current.fontScale > 1.3f) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                campoDominio(Modifier.fillMaxWidth())
+                botaoAdicionar(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                campoDominio(Modifier.weight(1f))
+                botaoAdicionar(Modifier)
+            }
+        }
+        if (erroDominio) {
+            Text(
+                stringResource(Res.string.lista_pessoal_invalido),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        if (lista.isEmpty()) {
+            Text(
+                stringResource(Res.string.lista_pessoal_vazia),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Grupo {
+                lista.forEachIndexed { indice, dominio ->
+                    if (indice > 0) Divisor()
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(dominio, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        IconButton(
+                            onClick = {
+                                estado.removerSitePessoal(sistema, dominio)
+                                tique++
+                            },
+                        ) {
+                            Icon(
+                                painterResource(Res.drawable.ic_delete),
+                                stringResource(Res.string.lista_pessoal_remover, dominio),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         OutlinedButton(
             onClick = { estado.fluxo = estado.fluxo.avancar() },
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
