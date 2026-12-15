@@ -16,7 +16,11 @@ fun servicoLigado(habilitados: String?, pacote: String, classe: String): Boolean
 sealed interface Problema {
     data object Acessibilidade : Problema
     data class Quebrada(val app: AppAlvo) : Problema
-    data class Sites(val navegadores: Boolean, val metodo: MetodoSites = MetodoSites.DNS_PRIVADO) : Problema
+    data class Sites(
+        val navegadores: Boolean,
+        val metodo: MetodoSites = MetodoSites.DNS_PRIVADO,
+        val conflitoDns: Boolean = false,
+    ) : Problema
     data object Bateria : Problema
 }
 
@@ -43,6 +47,7 @@ fun problemaSites(
     sites: EstadoSites,
     navegadores: Boolean,
     vpnAtiva: Boolean = false,
+    conflitoDns: Boolean = false,
 ): Problema.Sites? = when (metodo) {
     MetodoSites.NENHUM -> null
     MetodoSites.DNS_PRIVADO -> {
@@ -53,7 +58,11 @@ fun problemaSites(
         }
         if (desligado) Problema.Sites(navegadores, MetodoSites.DNS_PRIVADO) else null
     }
-    MetodoSites.VPN_LOCAL -> if (!vpnAtiva) Problema.Sites(navegadores, MetodoSites.VPN_LOCAL) else null
+    MetodoSites.VPN_LOCAL -> when {
+        !vpnAtiva -> Problema.Sites(navegadores, MetodoSites.VPN_LOCAL)
+        conflitoDns -> Problema.Sites(navegadores, MetodoSites.VPN_LOCAL, conflitoDns = true)
+        else -> null
+    }
 }
 
 /** RN-32 e RN-63. */

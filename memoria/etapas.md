@@ -58,6 +58,9 @@ Toda etapa: planner → aprovação → executioner → reviewer, TDD, gate do `
 ## Etapa 10 — VPN local de DNS — implementada em 2026-12-14 (447 testes, emulador API 37), aprovada pelo reviewer, falta Motorola (`handoff/etapa-10.md`)
 - RN-55 a RN-57. Parser DNS, cache TTL, lista pessoal, DoT (porta 853), `DnsVpnService` (`systemExempted`), `BootReceiver`. Falta medir lentidão (10 sites), bateria, app de banco e Android 9 no aparelho.
 
+## Etapa 11 — Correções e ajustes (Rodada 1) — implementada em 2026-12-15 (`handoff/etapa-11.md`)
+- RN-24, RN-27, RN-45, RN-52, RN-53, RN-56, RN-58, RN-63 e DESIGN 2.1, 2.4, 5.5, 5.6. Falta validação manual no Motorola (Seção G do roteiro).
+
 ## Etapa 11 — Correções e ajustes — criada em 2026-12-13
 Reúne o que o usuário apontar no uso. Posição na ordem em aberto. Antes de codar item que mude regra: texto na spec com o "sim" dele.
 - Senha por item (sugestão do usuário em 2026-12-13): escolher quais bloqueios a senha protege e quais não (ex.: TikTok e Instagram com senha, Shorts livre; ou só conteúdo adulto). Muda a RN-41; desenhar o modelo de configuração antes.

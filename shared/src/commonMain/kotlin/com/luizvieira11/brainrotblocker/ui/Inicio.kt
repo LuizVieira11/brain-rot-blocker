@@ -14,16 +14,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +70,7 @@ import com.luizvieira11.brainrotblocker.regras.Modo
 import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
 import com.luizvieira11.brainrotblocker.regras.problemaSites
 import com.luizvieira11.brainrotblocker.sites.EstadoDns
+import com.luizvieira11.brainrotblocker.sites.dnsEstritoConflitaComVpn
 import com.luizvieira11.brainrotblocker.regras.Problema
 import com.luizvieira11.brainrotblocker.regras.Recurso
 import com.luizvieira11.brainrotblocker.regras.appsQuebrados
@@ -101,6 +105,7 @@ private data class Painel(
     val temSenha: Boolean,
     val dns: EstadoDns,
     val vpnAtiva: Boolean,
+    val conflitoDns: Boolean,
 )
 
 private fun lerPainel(sistema: Sistema): Painel {
@@ -113,6 +118,7 @@ private fun lerPainel(sistema: Sistema): Painel {
     val sites = sistema.lerSites()
     val dns = dnsAtual(sistema, config)
     val vpnAtiva = sistema.vpnAtiva()
+    val conflitoDns = vpnAtiva && dnsEstritoConflitaComVpn(sistema.dnsPrivado())
     // RN-58 depende da Acessibilidade.
     val navegadores = permissoes.acessibilidade && navegadoresBloqueados(senha, config.metodoSites, sites)
     return Painel(
@@ -122,13 +128,14 @@ private fun lerPainel(sistema: Sistema): Painel {
             permissoes.acessibilidade,
             quebrados,
             !permissoes.bateriaLiberada,
-            problemaSites(config.metodoSites, dns, sites, navegadores, vpnAtiva),
+            problemaSites(config.metodoSites, dns, sites, navegadores, vpnAtiva, conflitoDns),
         ),
         agora,
         sistema.offsetFusoMin(agora),
         senha,
         dns,
         vpnAtiva,
+        conflitoDns,
     )
 }
 
@@ -363,20 +370,36 @@ private fun Avisos(sistema: Sistema, estado: EstadoApp, painel: Painel, aoMudar:
                 )
             }
             is Problema.Sites -> {
-                val eVpn = problema.metodo == MetodoSites.VPN_LOCAL
-                Aviso(
-                    if (eVpn) Res.drawable.ic_vpn_lock else Res.drawable.ic_dns,
-                    stringResource(if (eVpn) Res.string.aviso_vpn_titulo else Res.string.aviso_sites_titulo),
-                    stringResource(if (problema.navegadores) Res.string.religar else Res.string.configurar),
-                    // A tela abre livre: religar não pede senha.
-                    {
-                        val s = estado.fluxo.abrirSites()
-                        estado.fluxo = if (eVpn) s.abrirVpn() else s.abrirDns()
-                    },
-                    texto = stringResource(
-                        if (problema.navegadores) Res.string.aviso_navegadores_texto else Res.string.aviso_sites_texto,
-                    ),
-                )
+                if (problema.conflitoDns) {
+                    Aviso(
+                        Res.drawable.ic_dns,
+                        stringResource(Res.string.vpn_conflito_dns_inicio_titulo),
+                        stringResource(Res.string.abrir_configuracoes),
+                        { sistema.abrirRede() },
+                        texto = stringResource(
+                            if (problema.navegadores) {
+                                Res.string.aviso_navegadores_texto
+                            } else {
+                                Res.string.vpn_conflito_dns_inicio_texto
+                            },
+                        ),
+                    )
+                } else {
+                    val eVpn = problema.metodo == MetodoSites.VPN_LOCAL
+                    Aviso(
+                        if (eVpn) Res.drawable.ic_vpn_lock else Res.drawable.ic_dns,
+                        stringResource(if (eVpn) Res.string.aviso_vpn_titulo else Res.string.aviso_sites_titulo),
+                        stringResource(if (problema.navegadores) Res.string.religar else Res.string.configurar),
+                        // A tela abre livre: religar não pede senha.
+                        {
+                            val s = estado.fluxo.abrirSites()
+                            estado.fluxo = if (eVpn) s.abrirVpn() else s.abrirDns()
+                        },
+                        texto = stringResource(
+                            if (problema.navegadores) Res.string.aviso_navegadores_texto else Res.string.aviso_sites_texto,
+                        ),
+                    )
+                }
             }
             Problema.Bateria -> Aviso(
                 Res.drawable.ic_battery_saver,
@@ -448,7 +471,7 @@ private fun CartaoEstado(
                 style = MaterialTheme.typography.headlineSmall,
             )
             val protegeSites = (painel.config.metodoSites == MetodoSites.DNS_PRIVADO && painel.dns == EstadoDns.VERIFICADO) ||
-                (painel.config.metodoSites == MetodoSites.VPN_LOCAL && painel.vpnAtiva)
+                (painel.config.metodoSites == MetodoSites.VPN_LOCAL && painel.vpnAtiva && !painel.conflitoDns)
             val sufixoSites = when {
                 !protegeSites -> ""
                 painel.config.metodoSites == MetodoSites.VPN_LOCAL -> " · ${stringResource(Res.string.sites_protegidos_vpn)}"
@@ -475,14 +498,14 @@ private fun textoItens(config: ConfigBloqueio): String {
 }
 
 @Composable
-private fun Cartao(fundo: Color, conteudoCor: Color, conteudo: @Composable ColumnScope.() -> Unit) {
+internal fun Cartao(fundo: Color, conteudoCor: Color, conteudo: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = fundo, contentColor = conteudoCor) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = conteudo)
     }
 }
 
 @Composable
-private fun Titulo(texto: String) {
+internal fun Titulo(texto: String) {
     Text(texto, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
 }
 
@@ -588,25 +611,63 @@ private fun FolhaPausa(restantes: Map<Int, Int>?, desligadas: Boolean, aoPausar:
     ) {
         Titulo(stringResource(Res.string.pausa_titulo))
         Text(stringResource(Res.string.pausa_pergunta), style = MaterialTheme.typography.bodyLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DURACOES_PAUSA_MIN.forEach { opcao ->
-                FilterChip(
-                    selected = opcao == minutos && livre(opcao),
-                    onClick = { escolhida = opcao },
-                    label = { Text(stringResource(Res.string.minutos, opcao)) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    enabled = livre(opcao),
-                )
+        val empilhar = LocalDensity.current.fontScale > 1.3f
+        Grupo {
+            Column(Modifier.selectableGroup()) {
+                DURACOES_PAUSA_MIN.forEachIndexed { indice, opcao ->
+                    if (indice > 0) Divisor()
+                    val habilitada = livre(opcao)
+                    val selecionada = opcao == minutos && habilitada
+                    val textoSaldo = if (restantes == null) {
+                        stringResource(Res.string.sem_limite)
+                    } else {
+                        stringResource(Res.string.pausa_restam_qtd, restantes[opcao] ?: 0)
+                    }
+                    val corTexto = if (habilitada) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .selectable(selected = selecionada, enabled = habilitada, role = Role.RadioButton) {
+                                escolhida = opcao
+                            }
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(selected = selecionada, onClick = null, enabled = habilitada)
+                        if (empilhar) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    stringResource(Res.string.minutos, opcao),
+                                    color = corTexto,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    textoSaldo,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                )
+                            }
+                        } else {
+                            Text(
+                                stringResource(Res.string.minutos, opcao),
+                                Modifier.weight(1f),
+                                color = corTexto,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                textoSaldo,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                    }
+                }
             }
-        }
-        if (alguma) {
-            val saldo = if (restantes == null) {
-                stringResource(Res.string.sem_limite)
-            } else {
-                val partes = restantes.map { (opcao, vezes) -> stringResource(Res.string.pausa_restante, opcao, vezes) }
-                stringResource(Res.string.restam_hoje, partes.joinToString())
-            }
-            Text(saldo, style = MaterialTheme.typography.bodyMedium)
         }
         Text(
             stringResource(

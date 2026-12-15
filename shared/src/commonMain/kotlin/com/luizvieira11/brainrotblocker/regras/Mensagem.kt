@@ -1,6 +1,8 @@
 package com.luizvieira11.brainrotblocker.regras
 
 import brainrotblocker.shared.generated.resources.Res
+import brainrotblocker.shared.generated.resources.admin_desativado_texto
+import brainrotblocker.shared.generated.resources.admin_desativado_titulo
 import brainrotblocker.shared.generated.resources.alvo_ig_app
 import brainrotblocker.shared.generated.resources.alvo_ig_explorar
 import brainrotblocker.shared.generated.resources.alvo_ig_para_voce
@@ -11,11 +13,18 @@ import brainrotblocker.shared.generated.resources.alvo_yt_app
 import brainrotblocker.shared.generated.resources.alvo_yt_shorts
 import brainrotblocker.shared.generated.resources.aviso_navegadores_texto
 import brainrotblocker.shared.generated.resources.aviso_um_minuto
+import brainrotblocker.shared.generated.resources.aviso_um_minuto_pausa
 import brainrotblocker.shared.generated.resources.sites_desligado_texto
 import brainrotblocker.shared.generated.resources.sites_desligado_titulo
 import brainrotblocker.shared.generated.resources.canal_avisos
 import brainrotblocker.shared.generated.resources.canal_pausa
 import brainrotblocker.shared.generated.resources.canal_vpn
+import brainrotblocker.shared.generated.resources.notif_um_minuto_limite_texto
+import brainrotblocker.shared.generated.resources.notif_um_minuto_limite_titulo
+import brainrotblocker.shared.generated.resources.notif_um_minuto_pausa_texto
+import brainrotblocker.shared.generated.resources.notif_um_minuto_pausa_titulo
+import brainrotblocker.shared.generated.resources.vpn_conflito_dns_inicio_texto
+import brainrotblocker.shared.generated.resources.vpn_conflito_dns_inicio_titulo
 import brainrotblocker.shared.generated.resources.vpn_derrubada_texto
 import brainrotblocker.shared.generated.resources.vpn_derrubada_titulo
 import brainrotblocker.shared.generated.resources.vpn_notif_texto
@@ -85,6 +94,37 @@ suspend fun textoVpnAtiva(): TextoNotificacao = TextoNotificacao(
 
 /** RN-24, A-10. */
 suspend fun textoAvisoUmMinuto(): String = getString(Res.string.aviso_um_minuto)
+
+/** RN-27. */
+suspend fun textoAvisoUmMinutoPausa(): String = getString(Res.string.aviso_um_minuto_pausa)
+
+/** RN-24. */
+suspend fun textoNotificacaoUmMinutoLimite(): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.notif_um_minuto_limite_titulo),
+    getString(Res.string.notif_um_minuto_limite_texto),
+)
+
+/** RN-27. */
+suspend fun textoNotificacaoUmMinutoPausa(): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.notif_um_minuto_pausa_titulo),
+    getString(Res.string.notif_um_minuto_pausa_texto),
+)
+
+/** RN-45. */
+suspend fun textoAdminDesativado(): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.admin_desativado_titulo),
+    getString(Res.string.admin_desativado_texto),
+)
+
+/** RN-56 e RN-58: DNS Privado estrito contornando VPN local. */
+suspend fun textoVpnConflitoDns(navegadores: Boolean): TextoNotificacao = TextoNotificacao(
+    getString(Res.string.canal_avisos),
+    getString(Res.string.vpn_conflito_dns_inicio_titulo),
+    getString(if (navegadores) Res.string.aviso_navegadores_texto else Res.string.vpn_conflito_dns_inicio_texto),
+)
 
 data class TextoPausa(val canal: String, val titulo: String, val acao: String)
 

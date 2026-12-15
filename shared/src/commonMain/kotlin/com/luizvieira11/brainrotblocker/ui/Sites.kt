@@ -184,20 +184,24 @@ private fun Ponto(favor: Boolean, texto: StringResource) {
 @Composable
 fun GuiaDns(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
     val config = remember { sistema.lerConfig() ?: ConfigBloqueio(emptySet()) }
-    val hostname = provedor(config.provedorId).hostname
+    val provedorId = estado.dnsEmConfiguracao ?: config.provedorId
+    val hostname = provedor(provedorId).hostname
     var resultado by rememberSaveable { mutableStateOf<EstadoDns?>(null) }
     var copiado by rememberSaveable { mutableStateOf(false) }
 
     fun verificar() {
-        val dns = dnsAtual(sistema, config)
-        // Só o que deu certo é gravado: a queda quem marca é o serviço (RN-53).
+        val leitura = sistema.dnsPrivado()
+        val dns = estadoDnsPrivado(leitura.ativo, leitura.nome, hostname, leitura.temRede)
         if (dns == EstadoDns.VERIFICADO) {
-            sistema.salvarSites(observarDns(sistema.lerSites(), dns, sistema.tempoAtual().tma).first)
+            estado.confirmarDnsVerificado(sistema)
         }
         resultado = dns
     }
 
-    Estrutura(stringResource(Res.string.dns_guia_titulo), aoVoltar) {
+    Estrutura(stringResource(Res.string.dns_guia_titulo), {
+        estado.cancelarDnsEmConfiguracao()
+        aoVoltar()
+    }) {
         Text(stringResource(Res.string.dns_passo_copiar), style = MaterialTheme.typography.bodyLarge)
         Grupo {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -253,6 +257,7 @@ fun GuiaDns(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         OutlinedButton(
             onClick = { estado.fluxo = estado.fluxo.avancar() },
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            enabled = resultado == EstadoDns.VERIFICADO,
         ) { Text(stringResource(Res.string.continuar)) }
     }
 }
@@ -366,22 +371,29 @@ fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
     }
 
     Estrutura(stringResource(Res.string.vpn_titulo), aoVoltar) {
-        val corStatus = if (ativa) LocalCores.current.success else MaterialTheme.colorScheme.error
-        Row(
-            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                painterResource(if (ativa) Res.drawable.ic_check_circle else Res.drawable.ic_warning),
-                null,
-                tint = corStatus,
-            )
-            Text(
-                stringResource(if (ativa) Res.string.vpn_ativa else Res.string.vpn_inativa),
-                color = corStatus,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+        if (ativa) {
+            Row(
+                Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_check_circle),
+                    null,
+                    tint = LocalCores.current.success,
+                )
+                Text(
+                    stringResource(Res.string.vpn_ativa),
+                    color = LocalCores.current.success,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        } else {
+            Cartao(LocalCores.current.warningContainer, LocalCores.current.onWarningContainer) {
+                Icon(painterResource(Res.drawable.ic_vpn_lock), null, Modifier.size(32.dp))
+                Titulo(stringResource(Res.string.vpn_inativa))
+                Text(stringResource(Res.string.vpn_passo_ligar_texto), style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         if (outraVpn) {
@@ -397,33 +409,34 @@ fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         }
 
         if (conflitoDns) {
-            Text(
-                stringResource(Res.string.vpn_conflito_dns),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            OutlinedButton(
-                onClick = { sistema.abrirRede() },
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text(stringResource(Res.string.abrir_configuracoes)) }
+            Cartao(LocalCores.current.warningContainer, LocalCores.current.onWarningContainer) {
+                Icon(painterResource(Res.drawable.ic_dns), null, Modifier.size(28.dp))
+                Titulo(stringResource(Res.string.vpn_conflito_dns_inicio_titulo))
+                Text(stringResource(Res.string.vpn_conflito_dns_inicio_texto), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(
+                    onClick = { sistema.abrirRede() },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(Res.string.abrir_configuracoes)) }
+            }
         }
 
-        if (ativa) {
-            OutlinedButton(
-                onClick = {
-                    estado.desligarVpnPeloApp(sistema)
-                    tique++
-                },
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text(stringResource(Res.string.vpn_desligar)) }
-        } else {
+        if (!ativa) {
             BotaoGradiente(
                 stringResource(Res.string.vpn_ligar),
                 { estado.fluxo = estado.fluxo.abrirDivulgacaoVpn() },
                 Modifier.fillMaxWidth(),
                 habilitado = !outraVpn,
             )
+            return@Estrutura
         }
+
+        OutlinedButton(
+            onClick = {
+                estado.desligarVpnPeloApp(sistema)
+                tique++
+            },
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) { Text(stringResource(Res.string.vpn_desligar)) }
 
         Text(
             stringResource(Res.string.vpn_sempre),

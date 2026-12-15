@@ -115,16 +115,25 @@ class EstadoAppSenhaTest {
     }
 
     @Test
-    fun `RN-27 RN-42 pausar pede senha, e com a sessao liberada executa direto`() {
+    fun `RN-27 RN-41 pausar executa direto sem pedir senha mesmo com senha definida`() {
         var feito = 0
         estado.pedir(Operacao.PAUSAR, sistema) { feito++ }
+        assertEquals(1, feito)
+        assertEquals(Pagina.INICIO, estado.fluxo.pagina)
+        assertNull(estado.pendente)
+    }
+
+    @Test
+    fun `RN-42 sessao liberada executa direto e expira ao sair do app`() {
+        var feito = 0
+        estado.pedir(Operacao.DESLIGAR_ADMIN, sistema) { feito++ }
         assertEquals(0, feito)
         estado.concluirPedido(sistema, 1_000)
-        assertTrue(estado.pausaLiberada)
-        estado.pedir(Operacao.PAUSAR, sistema) { feito++ }
+        assertTrue(sistema.adminDesativado)
+        estado.pedir(Operacao.SALVAR_BLOQUEIO, sistema) { feito++ }
         assertEquals(1, feito)
         estado.aoSairDoApp()
-        estado.pedir(Operacao.PAUSAR, sistema) { feito++ }
+        estado.pedir(Operacao.SALVAR_BLOQUEIO, sistema) { feito++ }
         assertEquals(1, feito)
     }
 
@@ -272,12 +281,18 @@ class EstadoAppSenhaTest {
     }
 
     @Test
-    fun `RN-41 ligar o DNS a partir de NENHUM grava sem senha e abre o guia`() {
+    fun `RN-41 RN-52 ligar o DNS a partir de NENHUM abre o guia e so grava em confirmarDnsVerificado`() {
         estado.fluxo = estado.fluxo.abrirSites()
         estado.salvarSites(sistema, MetodoSites.DNS_PRIVADO, PROVEDOR_PADRAO)
         assertEquals(Pagina.DNS, estado.fluxo.pagina)
-        assertEquals(comDns, sistema.config)
+        assertEquals(MetodoSites.NENHUM, sistema.config?.metodoSites)
+        assertEquals(PROVEDOR_PADRAO, estado.dnsEmConfiguracao)
         assertNull(estado.pendente)
+
+        estado.confirmarDnsVerificado(sistema)
+        assertEquals(comDns, sistema.config)
+        assertTrue(sistema.sites.jaFuncionou)
+        assertNull(estado.dnsEmConfiguracao)
     }
 
     @Test
@@ -289,6 +304,7 @@ class EstadoAppSenhaTest {
         estado.fluxo = estado.fluxo.avancar()
         estado.salvar(sistema)
         estado.salvarSites(sistema, MetodoSites.DNS_PRIVADO, "cloudflare-families")
+        estado.confirmarDnsVerificado(sistema)
         val pausas = CotaPausas(semLimite = true)
         sistema.config = sistema.config?.copy(pausas = pausas)
 
@@ -299,6 +315,50 @@ class EstadoAppSenhaTest {
         assertEquals(MetodoSites.DNS_PRIVADO, sistema.config?.metodoSites)
         assertEquals("cloudflare-families", sistema.config?.provedorId)
         assertEquals(pausas, sistema.config?.pausas)
+    }
+
+    @Test
+    fun `RN-52 voltar de Pagina DNS sem verificar preserva metodo anterior e nao desliga VPN`() {
+        val comVpn = ConfigBloqueio(setOf(Recurso.YT_SHORTS), metodoSites = MetodoSites.VPN_LOCAL)
+        sistema.config = comVpn
+        var desligouVpn = false
+        val sistemaComVpn = object : Sistema by sistema {
+            override fun desligarVpn() {
+                desligouVpn = true
+            }
+        }
+        estado.fluxo = estado.fluxo.abrirAjustes().abrirSites()
+        estado.salvarSites(sistemaComVpn, MetodoSites.DNS_PRIVADO, PROVEDOR_PADRAO)
+        estado.concluirPedido(sistemaComVpn, 1_000)
+        assertEquals(Pagina.DNS, estado.fluxo.pagina)
+        assertEquals(comVpn, sistema.config)
+        assertFalse(desligouVpn)
+
+        estado.cancelarDnsEmConfiguracao()
+        assertEquals(comVpn, sistema.config)
+        assertFalse(desligouVpn)
+        assertNull(estado.dnsEmConfiguracao)
+    }
+
+    @Test
+    fun `RN-52 confirmarDnsVerificado vindo de VPN_LOCAL desliga VPN e grava DNS_PRIVADO`() {
+        val comVpn = ConfigBloqueio(setOf(Recurso.YT_SHORTS), metodoSites = MetodoSites.VPN_LOCAL)
+        sistema.config = comVpn
+        var desligouVpn = false
+        val sistemaComVpn = object : Sistema by sistema {
+            override fun desligarVpn() {
+                desligouVpn = true
+            }
+        }
+        estado.fluxo = estado.fluxo.abrirAjustes().abrirSites()
+        estado.salvarSites(sistemaComVpn, MetodoSites.DNS_PRIVADO, "cloudflare-families")
+        estado.concluirPedido(sistemaComVpn, 1_000)
+
+        estado.confirmarDnsVerificado(sistemaComVpn)
+        assertTrue(desligouVpn)
+        assertEquals(MetodoSites.DNS_PRIVADO, sistema.config?.metodoSites)
+        assertEquals("cloudflare-families", sistema.config?.provedorId)
+        assertTrue(sistema.sites.jaFuncionou)
     }
 
     @Test

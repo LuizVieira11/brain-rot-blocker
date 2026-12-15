@@ -56,20 +56,20 @@ Paleta própria, ajustada à mão (não gerada por cor dinâmica). **Cor dinâmi
 | onError | `#FFFFFF` | `#690005` |
 | errorContainer | `#F9DEDC` | `#93000A` |
 | onErrorContainer | `#410E0B` | `#FFDAD6` |
-| background / surface | `#F7F8FC` | `#0E1017` |
+| background / surface | `#F2F4F9` | `#0E1017` |
 | onBackground / onSurface | `#12141C` | `#E3E5EE` |
-| surfaceVariant | `#E1E4EE` | `#2E3342` |
+| surfaceVariant | `#D6DBE8` | `#2E3342` |
 | onSurfaceVariant | `#444A5C` | `#C2C7D6` |
 | surfaceContainerLowest | `#FFFFFF` | `#090B11` |
-| surfaceContainerLow | `#F1F3F9` | `#161922` |
-| surfaceContainer | `#EBEEF6` | `#1A1D27` |
-| surfaceContainerHigh | `#E5E8F1` | `#242833` |
-| surfaceContainerHighest | `#DFE2EC` | `#2F3340` |
-| surfaceDim | `#D7DAE4` | `#0E1017` |
-| surfaceBright | `#F7F8FC` | `#343845` |
+| surfaceContainerLow | `#E4E8F2` | `#161922` |
+| surfaceContainer | `#DCE0EC` | `#1A1D27` |
+| surfaceContainerHigh | `#D4D9E6` | `#242833` |
+| surfaceContainerHighest | `#CBD1E0` | `#2F3340` |
+| surfaceDim | `#C2C8D8` | `#0E1017` |
+| surfaceBright | `#F2F4F9` | `#343845` |
 | surfaceTint | = primary | = primary |
-| outline | `#737A8E` | `#8C92A4` |
-| outlineVariant | `#C4C8D6` | `#444A5A` |
+| outline | `#676E82` | `#8C92A4` |
+| outlineVariant | `#B5BCCE` | `#444A5A` |
 | inverseSurface | `#2A2E3A` | `#E3E5EE` |
 | inverseOnSurface | `#EEF0F7` | `#2A2E3A` |
 | scrim | `#000000` | `#000000` |
@@ -130,26 +130,26 @@ Script: `C:\Users\LUIZGU~1\AppData\Local\Temp\claude\s\424554324245\scratchpad\c
 | onTertiaryContainer / tertiaryContainer | 13,40 | 7,32 | 4,5 |
 | onError / error | 6,54 | 7,72 | 4,5 |
 | onErrorContainer / errorContainer | 12,77 | 7,24 | 4,5 |
-| onSurface / surface | 17,32 | 15,12 | 4,5 |
-| onSurface / surfaceContainerHighest | 14,20 | 10,01 | 4,5 |
-| onSurfaceVariant / surface | 8,31 | 11,25 | 4,5 |
-| onSurfaceVariant / surfaceContainer | 7,60 | 9,96 | 4,5 |
-| onSurfaceVariant / surfaceContainerHighest | 6,82 | 7,45 | 4,5 |
-| primary (texto/link) / surface | 6,39 | 10,32 | 4,5 |
-| primary / surfaceContainerHigh | 5,54 | 8,00 | 4,5 |
-| error / surface | 6,16 | 11,19 | 4,5 |
-| error / surfaceContainer | 5,63 | 9,90 | 4,5 |
+| onSurface / surface | 16,70 | 15,12 | 4,5 |
+| onSurface / surfaceContainerHighest | 12,02 | 10,01 | 4,5 |
+| onSurfaceVariant / surface | 8,02 | 11,25 | 4,5 |
+| onSurfaceVariant / surfaceContainer | 6,69 | 9,96 | 4,5 |
+| onSurfaceVariant / surfaceContainerHighest | 5,77 | 7,45 | 4,5 |
+| primary (texto/link) / surface | 6,16 | 10,32 | 4,5 |
+| primary / surfaceContainerHigh | 4,80 | 8,00 | 4,5 |
+| error / surface | 5,94 | 11,19 | 4,5 |
+| error / surfaceContainer | 4,95 | 9,90 | 4,5 |
 | inverseOnSurface / inverseSurface (snackbar) | 11,90 | 10,78 | 4,5 |
 | inversePrimary / inverseSurface (ação do snackbar) | 7,98 | 5,39 | 4,5 |
-| success / surface | 5,93 | 11,35 | 4,5 |
-| success / surfaceContainer | 5,42 | 10,04 | 4,5 |
+| success / surface | 5,72 | 11,35 | 4,5 |
+| success / surfaceContainer | 4,77 | 10,04 | 4,5 |
 | onSuccessContainer / successContainer | 11,97 | 9,57 | 4,5 |
-| warning / surface | 5,96 | 11,99 | 4,5 |
-| warning / surfaceContainer | 5,45 | 10,61 | 4,5 |
+| warning / surface | 5,75 | 11,99 | 4,5 |
+| warning / surfaceContainer | 4,80 | 10,61 | 4,5 |
 | onWarningContainer / warningContainer | 13,36 | 9,76 | 4,5 |
-| outline (borda de campo) / surface | 4,04 | 6,12 | 3 |
-| outline / surfaceContainer | 3,69 | 5,41 | 3 |
-| primary (switch ligado) / surfaceContainerHighest | 5,24 | 6,84 | 3 |
+| outline (borda de campo) / surface | 4,62 | 6,12 | 3 |
+| outline / surfaceContainer | 3,85 | 5,41 | 3 |
+| primary (switch ligado) / surfaceContainerHighest | 4,43 | 6,84 | 3 |
 | **branco / gradiente parada 0** | 11,02 | 14,63 | 4,5 |
 | **branco / gradiente parada 1** | 6,78 | 8,58 | 4,5 |
 | **branco / gradiente parada 2** | 4,99 | 5,79 | 4,5 |
@@ -546,16 +546,22 @@ Folha inferior a partir de "Pausar" na Início.
 ```
 Pausar a proteção
 Por quanto tempo?
-[ 5 min ] [ 15 min ] [ 30 min ]     chips, um selecionado
-Restam hoje: 5 min: 1, 15 min: 0, 30 min: 1
+┌─────────────────────────────────────────┐
+│ ( ) 5 min                 Resta 1 hoje  │
+├─────────────────────────────────────────┤
+│ (•) 15 min                Resta 1 hoje  │
+├─────────────────────────────────────────┤
+│ ( ) 30 min                Resta 1 hoje  │
+└─────────────────────────────────────────┘
 Durante a pausa, os apps não são bloqueados. Sites continuam protegidos.
                           [ Pausar 15 min ]
 ```
-- Se há senha de controle: o botão leva à tela de pedir senha (5.7) antes de pausar.
+- Tabela/lista selecionável em 3 linhas dentro de `Grupo`, com duração (`titleMedium`) à esquerda e saldo restante do dia à direita em algarismos tabulares (`tnum`). Altura ≥ 56 dp; com fonte > 1,3×, empilha em coluna.
+- Pausar dentro das pausas permitidas é livre, mesmo com senha definida (aumentar a cota ou ligar "Sem limite" nos Ajustes exige senha).
 - Ativa: Início no estado "Pausada" + notificação contínua "Pausado até 14:35" com ação "Retomar".
-- Vem selecionada a de 15 min ou, se ela acabou, a primeira com pausa restante; chip sem pausa restante fica desabilitado.
-- Sem limite: no lugar de "Restam hoje" aparece "Sem limite".
-- **Desativado**: sem pausa restante em nenhuma duração → chips desabilitados, "Você já usou as pausas de hoje"; todas as quantidades em 0 → "As pausas estão desligadas. Mude isso nos Ajustes."
+- Vem selecionada a de 15 min ou, se ela acabou, a primeira com pausa restante; linha sem pausa restante fica desabilitada.
+- Sem limite: no lugar de "Resta X hoje" aparece "Sem limite".
+- **Desativado**: sem pausa restante em nenhuma duração → linhas desabilitadas, "Você já usou as pausas de hoje"; todas as quantidades em 0 → "As pausas estão desligadas. Mude isso nos Ajustes."
 
 ### 5.6 Proteção de sites
 
@@ -597,15 +603,16 @@ Configurar DNS privado            1 de 3
               [ Abrir configurações ]
               [ Já configurei, verificar ]
 ```
-- Verificar: o app testa se o DNS ativo é o esperado. **Carregando**: botão com progresso. **Erro**: "Ainda não está ativo. Confira se colou o endereço sem espaços." **Sucesso**: volta com `check_circle` `success` "Sites protegidos por DNS privado".
+- Verificar: o app testa se o DNS ativo é o esperado. **Carregando**: botão com progresso. **Erro**: "Ainda não está ativo. Confira se colou o endereço sem espaços." **Sucesso**: salva a escolha e libera o botão "Continuar", com `check_circle` `success` "Sites protegidos por DNS privado". Voltar sem verificar descarta a troca.
 - Desligado depois: aviso 4.10 com `dns`.
 
 **Provedor**: lista do catálogo da spec com o que cada um bloqueia; CleanBrowsing Adult vem marcado. Trocar pede senha.
 
 **Lista pessoal** (só no modo VPN): campo para adicionar domínio, lista com `delete` por linha. Remover pede senha.
 
-**VPN local**: divulgação no mesmo formato da O3 (o que passa pela VPN, que nada sai do aparelho), depois o diálogo do sistema. Recusada: "Sem a permissão de VPN este modo não funciona" + opção de escolher DNS.
+**VPN local**: setup sequencial — enquanto a VPN estiver desligada, exibe cartão `warningContainer` (`vpn_lock`) + eventuais conflitos + apenas o botão "Ligar VPN". Só após ligada exibe "VPN sempre ativa", "Lista pessoal", "Desligar VPN" e "Continuar". Divulgação no mesmo formato da O3 (o que passa pela VPN, que nada sai do aparelho), depois o diálogo do sistema. Recusada: "Sem a permissão de VPN este modo não funciona" + opção de escolher DNS.
 - **Desativado** (outra VPN ativa): aviso "Outra VPN está ligada. Desligue-a ou use o DNS privado."
+- **Conflito DNS estrito**: cartão `warningContainer` explicando que o DNS privado estrito contorna a VPN local e pode deixar a navegação mais lenta + botão "Abrir configurações".
 
 ### 5.7 Senha de controle
 
@@ -614,7 +621,7 @@ Configurar DNS privado            1 de 3
 ← Senha de controle
 [shield_lock 40dp]
 Passe o celular para quem vai guardar a senha.
-Com ela definida, só quem sabe a senha pode desligar, pausar ou
+Com ela definida, só quem sabe a senha pode desligar ou
 afrouxar o bloqueio.
 [ Senha              (visibility) ]
 [ Repetir a senha    (visibility) ]
@@ -625,12 +632,12 @@ caractere especial.
 - Erro: "As senhas não são iguais" ou o requisito que falta (4.9). Sucesso: snackbar "Senha definida" + tela segue para Início.
 - Com senha definida, a tela só abre depois de digitar a senha atual, mesmo com a sessão liberada; Trocar e Remover não pedem de novo. Sair do app fecha a tela.
 
-**Pedir** (tela inteira, ao tentar desligar, pausar, editar, mudar ajustes de proteção)
+**Pedir** (tela inteira, ao tentar desligar, editar, mudar ajustes de proteção)
 ```
 ×
 [lock 40dp]
 Digite a senha de controle
-Para pausar a proteção por 15 min.        (diz o que vai acontecer)
+Para alterar o bloqueio.                   (diz o que vai acontecer)
 [ Senha             (visibility) ]
                     [ Confirmar ]
 Esqueci a senha

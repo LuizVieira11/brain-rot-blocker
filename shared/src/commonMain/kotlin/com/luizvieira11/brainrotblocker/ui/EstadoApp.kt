@@ -134,7 +134,10 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
     var sitesPendentes by mutableStateOf<Pair<MetodoSites, String>?>(null)
         private set
 
-    /** RN-41: sair de NENHUM grava já; trocar método ou provedor passa antes pela senha. */
+    var dnsEmConfiguracao by mutableStateOf<String?>(null)
+        private set
+
+    /** RN-41 e RN-52: DNS_PRIVADO só grava ao confirmar "Verificar" (VERIFICADO). */
     fun salvarSites(sistema: Sistema, metodo: MetodoSites, provedorId: String) {
         val antes = sistema.lerConfig() ?: return
         if (!sitesExigemSenha(antes, antes.copy(metodoSites = metodo, provedorId = provedorId))) {
@@ -145,6 +148,13 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
     }
 
     private fun gravarSites(sistema: Sistema, metodo: MetodoSites, provedorId: String) {
+        if (metodo == MetodoSites.DNS_PRIVADO) {
+            dnsEmConfiguracao = provedorId
+            sitesPendentes = null
+            fluxo = fluxo.abrirDns()
+            return
+        }
+        dnsEmConfiguracao = null
         val antes = sistema.lerConfig() ?: return
         val nova = antes.copy(metodoSites = metodo, provedorId = provedorId)
         if (sitesMudaram(antes, nova)) {
@@ -157,10 +167,29 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         }
         sitesPendentes = null
         fluxo = when (metodo) {
-            MetodoSites.DNS_PRIVADO -> fluxo.abrirDns()
             MetodoSites.VPN_LOCAL -> fluxo.abrirVpn()
             MetodoSites.NENHUM -> fluxo.avancar()
+            MetodoSites.DNS_PRIVADO -> fluxo.abrirDns()
         }
+    }
+
+    /** RN-52: só persiste DNS_PRIVADO depois que o usuário confirma VERIFICADO. */
+    fun confirmarDnsVerificado(sistema: Sistema) {
+        val antes = sistema.lerConfig() ?: return
+        val provedorId = dnsEmConfiguracao ?: antes.provedorId
+        val nova = antes.copy(metodoSites = MetodoSites.DNS_PRIVADO, provedorId = provedorId)
+        if (sitesMudaram(antes, nova)) {
+            if (antes.metodoSites == MetodoSites.VPN_LOCAL) {
+                sistema.desligarVpn()
+            }
+            sistema.salvarConfig(nova)
+        }
+        sistema.salvarSites(EstadoSites(jaFuncionou = true))
+        dnsEmConfiguracao = null
+    }
+
+    fun cancelarDnsEmConfiguracao() {
+        dnsEmConfiguracao = null
     }
 
     var siteRemoverPendente by mutableStateOf<String?>(null)

@@ -121,6 +121,12 @@ internal class Preferencias(context: Context) {
 
     fun salvar(estado: EstadoTempo) = tempo.gravar(estado.paraMapa())
 
+    fun ouvirTempo(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        tempo.registerOnSharedPreferenceChangeListener(ouvinte)
+
+    fun deixarDeOuvirTempo(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
+        tempo.unregisterOnSharedPreferenceChangeListener(ouvinte)
+
     fun lerSaude(): Map<AppAlvo, Saude> = saudeDeMapa(saude.longs())
 
     fun salvarSaude(estado: Map<AppAlvo, Saude>) = saude.gravar(saudeParaMapa(estado))

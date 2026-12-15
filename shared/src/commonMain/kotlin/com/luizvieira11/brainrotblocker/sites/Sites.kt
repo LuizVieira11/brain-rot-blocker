@@ -49,27 +49,27 @@ data class LeituraDns(val ativo: Boolean, val nome: String?, val temRede: Boolea
 /** Spec 6.1. [avisoTma]: último aviso da RN-53. */
 data class EstadoSites(val jaFuncionou: Boolean = false, val desligadoPorFora: Boolean = false, val avisoTma: Long? = null)
 
-private const val INTERVALO_AVISO_MS = 60 * MINUTO_MS
+private const val INTERVALO_AVISO_MS = 1 * MINUTO_MS
+
+/** RN-53 e RN-58: respeita o cooldown de 1 min entre notificações. */
+fun podeNotificarSites(estado: EstadoSites, tma: Long): Pair<EstadoSites, Boolean> {
+    val avisa = estado.avisoTma == null || tma - estado.avisoTma >= INTERVALO_AVISO_MS
+    return estado.copy(avisoTma = if (avisa) tma else estado.avisoTma) to avisa
+}
 
 /** RN-53 e RN-58: o novo estado e se é hora de notificar. SEM_REDE não muda nada. */
 fun observarDns(antes: EstadoSites, dns: EstadoDns, tma: Long): Pair<EstadoSites, Boolean> = when {
     dns == EstadoDns.SEM_REDE -> antes to false
     dns == EstadoDns.VERIFICADO -> antes.copy(jaFuncionou = true, desligadoPorFora = false) to false
     !antes.jaFuncionou || antes.desligadoPorFora -> antes to false
-    else -> {
-        val avisa = antes.avisoTma == null || tma - antes.avisoTma >= INTERVALO_AVISO_MS
-        antes.copy(desligadoPorFora = true, avisoTma = if (avisa) tma else antes.avisoTma) to avisa
-    }
+    else -> podeNotificarSites(antes.copy(desligadoPorFora = true), tma)
 }
 
 /** RN-56 e RN-58: estado da VPN local; cai por fora quando estava ativa e para. */
 fun observarVpn(antes: EstadoSites, ativa: Boolean, tma: Long): Pair<EstadoSites, Boolean> = when {
     ativa -> antes.copy(jaFuncionou = true, desligadoPorFora = false) to false
     !antes.jaFuncionou || antes.desligadoPorFora -> antes to false
-    else -> {
-        val avisa = antes.avisoTma == null || tma - antes.avisoTma >= INTERVALO_AVISO_MS
-        antes.copy(desligadoPorFora = true, avisoTma = if (avisa) tma else antes.avisoTma) to avisa
-    }
+    else -> podeNotificarSites(antes.copy(desligadoPorFora = true), tma)
 }
 
 /** RN-58: desligar a VPN pelo app (com senha) zera o estado para não travar navegadores. */

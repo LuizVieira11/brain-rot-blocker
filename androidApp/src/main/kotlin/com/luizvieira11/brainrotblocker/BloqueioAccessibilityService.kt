@@ -48,6 +48,7 @@ import com.luizvieira11.brainrotblocker.deteccao.observarSaude
 import com.luizvieira11.brainrotblocker.deteccao.trocaDeVideo
 import com.luizvieira11.brainrotblocker.deteccao.vencerTrocado
 import com.luizvieira11.brainrotblocker.regras.Acao
+import com.luizvieira11.brainrotblocker.regras.Alvo
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.EstadoServico
 import com.luizvieira11.brainrotblocker.regras.EstadoTempo
@@ -71,20 +72,29 @@ import com.luizvieira11.brainrotblocker.regras.mudouFuso
 import com.luizvieira11.brainrotblocker.regras.mudouHora
 import com.luizvieira11.brainrotblocker.regras.passo
 import com.luizvieira11.brainrotblocker.regras.pausaAtiva
+import com.luizvieira11.brainrotblocker.regras.restanteParaAvisoPausaMs
 import com.luizvieira11.brainrotblocker.regras.telaContavel
 import com.luizvieira11.brainrotblocker.regras.textoAvisoUmMinuto
+import com.luizvieira11.brainrotblocker.regras.textoAvisoUmMinutoPausa
 import com.luizvieira11.brainrotblocker.regras.textoMensagem
+import com.luizvieira11.brainrotblocker.regras.textoNotificacaoUmMinutoLimite
+import com.luizvieira11.brainrotblocker.regras.textoNotificacaoUmMinutoPausa
 import com.luizvieira11.brainrotblocker.regras.textoQuebrada
 import com.luizvieira11.brainrotblocker.regras.vigente
 import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.acaoNavegador
 import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
 import com.luizvieira11.brainrotblocker.regras.textoSitesDesligado
+import com.luizvieira11.brainrotblocker.regras.textoVpnConflitoDns
+import com.luizvieira11.brainrotblocker.regras.textoVpnDerrubada
 import com.luizvieira11.brainrotblocker.sites.LeituraDns
+import com.luizvieira11.brainrotblocker.sites.dnsEstritoConflitaComVpn
 import com.luizvieira11.brainrotblocker.sites.estadoDnsPrivado
 import com.luizvieira11.brainrotblocker.sites.eventosSites
 import com.luizvieira11.brainrotblocker.sites.navegadores
 import com.luizvieira11.brainrotblocker.sites.observarDns
+import com.luizvieira11.brainrotblocker.sites.observarVpn
+import com.luizvieira11.brainrotblocker.sites.podeNotificarSites
 import com.luizvieira11.brainrotblocker.sites.provedor
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
@@ -150,6 +160,17 @@ class BloqueioAccessibilityService : AccessibilityService() {
         reaplicarDepois()
     }
     private val fimEsqueci = AlarmManager.OnAlarmListener { conferirEsqueci() }
+    private val avisoPausaAlarme = AlarmManager.OnAlarmListener { conferirAvisoPausa() }
+    private var pausaAvisadaAteTma: Long? = null
+    internal var vpnAtiva: () -> Boolean = { DnsVpnService.ativa }
+    private val aoMudarTempo = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        handler.post {
+            if (!destruido) {
+                atualizarRelogio()
+                agendarAvisoPausa()
+            }
+        }
+    }
 
     // RN-13. Escrita só na thread principal; a `leitor` lê.
     @Volatile
@@ -219,6 +240,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
         ouvindoRelogio = true
 
         preferencias.ouvirSites(aoMudarSites)
+        preferencias.ouvirTempo(aoMudarTempo)
         // RN-59: CHANGED cobre o pacote reativado.
         val instalados = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
             addAction(Intent.ACTION_PACKAGE_CHANGED)
@@ -233,6 +255,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
         redes.registerDefaultNetworkCallback(rede, handler)
         ouvindoRede = true
         agendarTique()
+        agendarAvisoPausa()
         conferirEsqueci()
         if (BuildConfig.DEBUG) {
             Log.d(ETIQUETA, "conectado modo=${config.modo} pausa=${pausaAtiva(tempo)} pausas=${tempo.pausasHoje}")
@@ -275,25 +298,46 @@ class BloqueioAccessibilityService : AccessibilityService() {
         packageName,
     )
 
-    /** RN-53: avisa e registra; o app não reverte o DNS. */
+    /** RN-53 e RN-56: avisa e registra; o app não reverte o DNS. */
     private fun aoMudarDns(leitura: LeituraDns) {
         ultimaLeitura = leitura
         if (destruido) return
         // Lida na hora: o campo pode estar atrás do estado dos sites.
         val atual = preferencias.lerConfig() ?: return
-        if (atual.metodoSites != MetodoSites.DNS_PRIVADO) return
-        atualizarRelogio()
-        val dns = estadoDnsPrivado(leitura.ativo, leitura.nome, provedor(atual.provedorId).hostname, leitura.temRede)
-        val antes = preferencias.lerSites()
-        val (depois, avisa) = observarDns(antes, dns, tempo.tma)
-        if (depois == antes) return
-        val senha = temSenha(preferencias.lerSenha(), tempo.tma)
-        preferencias.salvarSites(depois)
-        eventosSites(antes, depois, senha, atual.metodoSites).forEach { preferencias.registrar(it) }
-        if (avisa) {
-            val bloqueados = navegadoresBloqueados(senha, atual.metodoSites, depois)
-            escopo.launch {
-                notificarSites(this@BloqueioAccessibilityService, textoSitesDesligado(bloqueados))
+        when (atual.metodoSites) {
+            MetodoSites.NENHUM -> return
+            MetodoSites.DNS_PRIVADO -> {
+                atualizarRelogio()
+                val dns = estadoDnsPrivado(leitura.ativo, leitura.nome, provedor(atual.provedorId).hostname, leitura.temRede)
+                val antes = preferencias.lerSites()
+                val (depois, avisa) = observarDns(antes, dns, tempo.tma)
+                if (depois == antes) return
+                val senha = temSenha(preferencias.lerSenha(), tempo.tma)
+                preferencias.salvarSites(depois)
+                eventosSites(antes, depois, senha, atual.metodoSites).forEach { preferencias.registrar(it) }
+                if (avisa) {
+                    val bloqueados = navegadoresBloqueados(senha, atual.metodoSites, depois)
+                    escopo.launch {
+                        notificarSites(this@BloqueioAccessibilityService, textoSitesDesligado(bloqueados))
+                    }
+                }
+            }
+            MetodoSites.VPN_LOCAL -> {
+                if (!vpnAtiva()) return
+                atualizarRelogio()
+                val conflito = dnsEstritoConflitaComVpn(leitura)
+                val antes = preferencias.lerSites()
+                val (depois, avisa) = observarVpn(antes, ativa = !conflito, tma = tempo.tma)
+                if (depois == antes) return
+                val senha = temSenha(preferencias.lerSenha(), tempo.tma)
+                preferencias.salvarSites(depois)
+                eventosSites(antes, depois, senha, atual.metodoSites).forEach { preferencias.registrar(it) }
+                if (avisa) {
+                    val bloqueados = navegadoresBloqueados(senha, atual.metodoSites, depois)
+                    escopo.launch {
+                        notificarSites(this@BloqueioAccessibilityService, textoVpnConflitoDns(bloqueados))
+                    }
+                }
             }
         }
     }
@@ -318,6 +362,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
     private fun aoTique() {
         atualizarRelogio()
         preferencias.salvar(tempo)
+        conferirAvisoPausa()
         val ligada = telaLigada()
         if (!ligada) esquecerVisita()
         // "Em app-alvo" vence sem leitura nova: a raiz pode vir nula indefinidamente.
@@ -363,6 +408,40 @@ class BloqueioAccessibilityService : AccessibilityService() {
         preferencias.salvarSenha(concluirEsqueci(senha, tempo.tma))
         escopo.launch {
             notificarSenhaRemovida(this@BloqueioAccessibilityService, textoSenhaRemovida())
+        }
+    }
+
+    /** RN-27: agenda alarme para o último minuto da pausa e avisa uma única vez. */
+    private fun agendarAvisoPausa() {
+        if (destruido) return
+        alarmes.cancel(avisoPausaAlarme)
+        val restante = restanteParaAvisoPausaMs(tempo) ?: return
+        if (restante == 0L) {
+            dispararAvisoUmMinutoPausa()
+        } else {
+            val quando = SystemClock.elapsedRealtime() + restante
+            alarmes.set(AlarmManager.ELAPSED_REALTIME, quando, "pausa1min", avisoPausaAlarme, handler)
+        }
+    }
+
+    private fun conferirAvisoPausa() {
+        if (destruido) return
+        atualizarRelogio()
+        preferencias.salvar(tempo)
+        if (restanteParaAvisoPausaMs(tempo) == 0L) {
+            dispararAvisoUmMinutoPausa()
+        } else {
+            agendarAvisoPausa()
+        }
+    }
+
+    private fun dispararAvisoUmMinutoPausa() {
+        val fim = tempo.pausaAteTma ?: return
+        if (pausaAvisadaAteTma == fim) return
+        pausaAvisadaAteTma = fim
+        escopo.launch {
+            mostrarMensagem(textoAvisoUmMinutoPausa())
+            notificarAvisoTempo(this@BloqueioAccessibilityService, textoNotificacaoUmMinutoPausa())
         }
     }
 
@@ -455,7 +534,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
         handler.post { if (leituraVale(inicioMs, estado.saida.ultimaAcaoMs)) sair(pacote, tela, versao, nos, inicioMs) }
     }
 
-    private fun sair(
+    internal fun sair(
         pacote: String,
         tela: Tela,
         versao: Long?,
@@ -526,6 +605,23 @@ class BloqueioAccessibilityService : AccessibilityService() {
             }
         }
         escopo.launch { mostrarMensagem(textoMensagem(alvo)) }
+        if (acao is Acao.Inicio && acao.alvo == Alvo.Navegador) {
+            val (depois, avisa) = podeNotificarSites(preferencias.lerSites(), tempo.tma)
+            if (avisa) {
+                preferencias.salvarSites(depois)
+                val conflito = config.metodoSites == MetodoSites.VPN_LOCAL &&
+                    vpnAtiva() &&
+                    ultimaLeitura?.let(::dnsEstritoConflitaComVpn) == true
+                escopo.launch {
+                    val texto = when {
+                        conflito -> textoVpnConflitoDns(true)
+                        config.metodoSites == MetodoSites.VPN_LOCAL -> textoVpnDerrubada(true)
+                        else -> textoSitesDesligado(true)
+                    }
+                    notificarSites(this@BloqueioAccessibilityService, texto)
+                }
+            }
+        }
     }
 
     /** RN-25 e RN-24: amostra, avisa e devolve se o bloqueio está vigente (RN-28). */
@@ -542,7 +638,10 @@ class BloqueioAccessibilityService : AccessibilityService() {
         amostraMs = base
         if (avisoUmMinuto(config, antes, tempo, hoje)) {
             if (BuildConfig.DEBUG) Log.d(ETIQUETA, "aviso=1min")
-            escopo.launch { mostrarMensagem(textoAvisoUmMinuto()) }
+            escopo.launch {
+                mostrarMensagem(textoAvisoUmMinuto())
+                notificarAvisoTempo(this@BloqueioAccessibilityService, textoNotificacaoUmMinutoLimite())
+            }
         }
         val agindo = vigente(config, tempo, temSenha(preferencias.lerSenha(), tempo.tma), epoch, offset)
         if (BuildConfig.DEBUG) {
@@ -653,7 +752,9 @@ class BloqueioAccessibilityService : AccessibilityService() {
             preferencias.deixarDeOuvirConfig(aoMudarConfig)
             preferencias.deixarDeOuvirSenha(aoMudarSenha)
             preferencias.deixarDeOuvirSites(aoMudarSites)
+            preferencias.deixarDeOuvirTempo(aoMudarTempo)
             alarmes.cancel(fimEsqueci)
+            alarmes.cancel(avisoPausaAlarme)
         }
         if (ouvindoRelogio) unregisterReceiver(relogio)
         ouvindoRelogio = false

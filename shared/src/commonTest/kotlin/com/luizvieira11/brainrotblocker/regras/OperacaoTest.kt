@@ -21,7 +21,7 @@ class OperacaoTest {
     }
 
     @Test
-    fun `RN-27 com senha pausar pede senha`() = assertTrue(comSenha(Operacao.PAUSAR))
+    fun `RN-27 RN-41 pausar dentro da cota permitida nao pede senha`() = assertFalse(comSenha(Operacao.PAUSAR))
 
     @Test
     fun `RN-46 historico so abre com senha`() = assertTrue(comSenha(Operacao.HISTORICO))
@@ -40,8 +40,8 @@ class OperacaoTest {
     @Test
     fun `RN-42 sessao liberada dispensa a senha`() {
         val ate = liberarSessao(0)
-        assertFalse(pedeSenha(Operacao.PAUSAR, true, ate, 1))
-        assertTrue(pedeSenha(Operacao.PAUSAR, true, ate, SESSAO_MS))
+        assertFalse(pedeSenha(Operacao.SALVAR_BLOQUEIO, true, ate, 1))
+        assertTrue(pedeSenha(Operacao.SALVAR_BLOQUEIO, true, ate, SESSAO_MS))
     }
 
     @Test

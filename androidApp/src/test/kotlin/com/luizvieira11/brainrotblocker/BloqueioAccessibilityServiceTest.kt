@@ -1,16 +1,23 @@
 package com.luizvieira11.brainrotblocker
 
 import android.app.Application
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Looper
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import com.luizvieira11.brainrotblocker.deteccao.Tela
 import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.EstadoSenha
+import com.luizvieira11.brainrotblocker.regras.EstadoTempo
+import com.luizvieira11.brainrotblocker.regras.MINUTO_MS
 import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.TipoEvento
 import com.luizvieira11.brainrotblocker.sites.EstadoSites
+import com.luizvieira11.brainrotblocker.sites.LeituraDns
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -103,5 +110,105 @@ class BloqueioAccessibilityServiceTest {
             "packageNames=${servico.serviceInfo.packageNames.toList()}",
             navegador in servico.serviceInfo.packageNames,
         )
+    }
+
+    @Test
+    fun `RN-27 aoTique envia notificacao de 1 min restante da pausa uma unica vez`() {
+        preferencias.salvarConfig(ConfigBloqueio(emptySet()))
+        val agora = SystemClock.elapsedRealtime()
+        preferencias.salvar(
+            EstadoTempo(
+                tma = 10_000L,
+                ultimoElapsed = agora,
+                pausaAteTma = 10_000L + 70_000L,
+            ),
+        )
+        val servico = conectar()
+
+        // Simula passagem de 20 s até entrar no último minuto (restam 50 s)
+        SystemClock.setCurrentTimeMillis(SystemClock.elapsedRealtime() + 20_000L)
+        ReflectionHelpers.callInstanceMethod<Unit>(servico, "aoTique")
+        rodarPendentes()
+
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val qtdAntes = shadowOf(nm).allNotifications.size
+        assertTrue("Esperava notificacao de 1 min da pausa", qtdAntes >= 1)
+
+        // Novo tique dentro do mesmo último minuto não duplica a notificação
+        SystemClock.setCurrentTimeMillis(SystemClock.elapsedRealtime() + 5_000L)
+        ReflectionHelpers.callInstanceMethod<Unit>(servico, "aoTique")
+        rodarPendentes()
+        assertEquals(qtdAntes, shadowOf(nm).allNotifications.size)
+    }
+
+    @Test
+    fun `RN-53 RN-58 notificacao de sites usa timeoutAfter de 60s e notifica ao bloquear navegador`() {
+        val navegador = "com.exemplo.nav58"
+        val componente = ComponentName(navegador, "$navegador.Principal")
+        shadowOf(app.packageManager).apply {
+            addActivityIfNotPresent(componente)
+            addIntentFilterForActivity(
+                componente,
+                IntentFilter(Intent.ACTION_VIEW).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    addCategory(Intent.CATEGORY_DEFAULT)
+                    addDataScheme("http")
+                    addDataScheme("https")
+                },
+            )
+        }
+        preferencias.salvarSenha(EstadoSenha(hash = "h", sal = "s"))
+        preferencias.salvarConfig(sitesPorDns("cleanbrowsing-adult"))
+        preferencias.salvarSites(EstadoSites(jaFuncionou = true))
+        val servico = conectar()
+
+        entregarDnsPrivado(servico, "outro.host.com") // OUTRO_HOST -> queda
+        rodarPendentes()
+
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val notifQueda = shadowOf(nm).allNotifications.lastOrNull()
+        assertEquals(60_000L, notifQueda?.timeoutAfter)
+
+        // Simula 1 min depois para liberar o cooldown e abre navegador
+        val tempoAtual = preferencias.tempoAtual()
+        preferencias.salvar(tempoAtual.copy(tma = tempoAtual.tma + MINUTO_MS + 1_000L))
+        preferencias.salvarSites(preferencias.lerSites().copy(avisoTma = tempoAtual.tma - MINUTO_MS))
+        nm.cancelAll()
+
+        servico.sair(navegador, Tela.DESCONHECIDA, null, emptyMap(), SystemClock.elapsedRealtime())
+        rodarPendentes()
+
+        assertTrue(shadowOf(nm).allNotifications.isNotEmpty())
+    }
+
+    @Test
+    fun `RN-56 RN-58 VPN_LOCAL ativa com DNS estrito ativa RN-58 e libera ao voltar para automatico`() {
+        preferencias.salvarSenha(EstadoSenha(hash = "h", sal = "s"))
+        preferencias.salvarConfig(ConfigBloqueio(emptySet(), metodoSites = MetodoSites.VPN_LOCAL))
+        preferencias.salvarSites(EstadoSites(jaFuncionou = true))
+        val servico = conectar()
+        servico.vpnAtiva = { true }
+
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            servico,
+            "aoMudarDns",
+            ReflectionHelpers.ClassParameter.from(
+                LeituraDns::class.java,
+                LeituraDns(ativo = true, nome = "dns.google", temRede = true),
+            ),
+        )
+        rodarPendentes()
+        assertTrue(preferencias.lerSites().desligadoPorFora)
+
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            servico,
+            "aoMudarDns",
+            ReflectionHelpers.ClassParameter.from(
+                LeituraDns::class.java,
+                LeituraDns(ativo = true, nome = null, temRede = true),
+            ),
+        )
+        rodarPendentes()
+        assertFalse(preferencias.lerSites().desligadoPorFora)
     }
 }

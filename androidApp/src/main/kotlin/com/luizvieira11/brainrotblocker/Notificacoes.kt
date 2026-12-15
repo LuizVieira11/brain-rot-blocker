@@ -19,6 +19,8 @@ private const val ID_PAUSA = 100
 private const val ID_SENHA = 101
 private const val ID_SITES = 102
 internal const val ID_VPN = 103
+private const val ID_AVISO_TEMPO = 104
+private const val ID_ADMIN = 105
 
 private fun abrirApp(context: Context): PendingIntent = PendingIntent.getActivity(
     context,
@@ -69,8 +71,17 @@ internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNoti
 /** RN-44. */
 internal fun notificarSenhaRemovida(context: Context, textos: TextoNotificacao) = avisar(context, ID_SENHA, textos)
 
-/** RN-53 e RN-56. */
-internal fun notificarSites(context: Context, textos: TextoNotificacao) = avisar(context, ID_SITES, textos)
+/** RN-53, RN-56 e RN-58: expira automaticamente após [timeoutMs]. */
+internal fun notificarSites(context: Context, textos: TextoNotificacao, timeoutMs: Long = 60_000L) =
+    avisar(context, ID_SITES, textos, timeoutMs)
+
+/** RN-24 e RN-27: aviso de 1 minuto restante (limite diário ou pausa). */
+internal fun notificarAvisoTempo(context: Context, textos: TextoNotificacao) =
+    avisar(context, ID_AVISO_TEMPO, textos)
+
+/** RN-45: administrador desativado. */
+internal fun notificarAdminDesativado(context: Context, textos: TextoNotificacao) =
+    avisar(context, ID_ADMIN, textos)
 
 /** Notificação contínua do serviço VPN em primeiro plano. */
 internal fun notificacaoVpn(context: Context, textos: TextoNotificacao): Notification {
@@ -87,20 +98,18 @@ internal fun notificacaoVpn(context: Context, textos: TextoNotificacao): Notific
         .build()
 }
 
-private fun avisar(context: Context, id: Int, textos: TextoNotificacao) {
+private fun avisar(context: Context, id: Int, textos: TextoNotificacao, timeoutMs: Long? = null) {
     val gerente = context.getSystemService(NotificationManager::class.java)
     gerente.createNotificationChannel(
         NotificationChannel(CANAL_AVISOS, textos.canal, NotificationManager.IMPORTANCE_DEFAULT),
     )
-    gerente.notify(
-        id,
-        Notification.Builder(context, CANAL_AVISOS)
-            .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle(textos.titulo)
-            .setContentText(textos.texto)
-            .setStyle(Notification.BigTextStyle().bigText(textos.texto))
-            .setContentIntent(abrirApp(context))
-            .setAutoCancel(true)
-            .build(),
-    )
+    val builder = Notification.Builder(context, CANAL_AVISOS)
+        .setSmallIcon(R.drawable.ic_notificacao)
+        .setContentTitle(textos.titulo)
+        .setContentText(textos.texto)
+        .setStyle(Notification.BigTextStyle().bigText(textos.texto))
+        .setContentIntent(abrirApp(context))
+        .setAutoCancel(true)
+    if (timeoutMs != null) builder.setTimeoutAfter(timeoutMs)
+    gerente.notify(id, builder.build())
 }

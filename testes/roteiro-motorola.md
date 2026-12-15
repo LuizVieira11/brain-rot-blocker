@@ -172,6 +172,14 @@ Deixe o DNS privado em "Automático" e o "DNS seguro" do Chrome desligado antes 
 - [ ] Religar VPN, reiniciar o celular (testar com e sem "VPN sempre ativa") e confirmar se religa no boot (`RN-33`).
 - [x] Conferir em português, tema claro e fonte 200%, e apagar `example.com` / desligar VPN no fim. Bateria gasta: ____
 
+## G. Ajustes e correções (Etapa 11)
+
+- **G1. Tema claro e FolhaPausa:** conferir contraste das superfícies no tema claro; tocar em **Pausar** e conferir a lista de 3 linhas (5, 15 e 30 min) com saldo à direita em algarismos tabulares, inclusive com fonte em 200%; com senha definida, confirmar que pausar dentro da cota permitida não pede senha (aumentar a cota ou ligar "Sem limite" em Ajustes continua pedindo).
+- **G2. Avisos de 1 minuto (RN-24 e RN-27):** no limite diário de 5 min, ao faltar 1 min confirmar mensagem em tela e notificação; na pausa de 5 min, ao faltar 1 min confirmar mensagem em tela e notificação uma única vez.
+- **G3. Administrador desativado (RN-45):** desativar o administrador do dispositivo pelas Configurações e confirmar a notificação informando que o app pode ser desinstalado.
+- **G4. DNS Privado guiado (RN-52 e RN-53):** tentar avançar sem verificar ("Continuar" desabilitado); voltar sem verificar e confirmar que o método anterior foi preservado; verificar com `VERIFICADO` e confirmar que salva e libera "Continuar". Desligar DNS Privado com senha definida e confirmar notificação com timeout de 1 min e notificação ao bloquear navegador (cooldown 1 min).
+- **G5. VPN local sequencial e conflito DNS estrito (RN-56 e RN-58):** na tela VPN desligada, confirmar apenas cartão de aviso e botão "Ligar VPN"; após ligar, confirmar liberação de Lista pessoal, "VPN sempre ativa" e "Desligar VPN". Com VPN ativa, configurar DNS Privado estrito (`dns.google`) e confirmar aviso no Início e na tela VPN, bloqueio de navegadores com senha, e liberação ao voltar o DNS Privado para Automático ou Desligado.
+
 ## Ao terminar
 
 `Remove-Chaves`, desligar e ligar o serviço, Ctrl+C no log.

@@ -69,17 +69,32 @@ class SitesTest {
     }
 
     @Test
-    fun `RN-53 duas quedas em 1 h notificam uma vez e depois de 1 h notifica de novo`() {
+    fun `RN-53 duas quedas em 1 min notificam uma vez e depois de 1 min notifica de novo`() {
         fun religar(estado: EstadoSites) = observarDns(estado, EstadoDns.VERIFICADO, 0).first
         val (primeira, avisou) = observarDns(funcionando, EstadoDns.DESLIGADO, 1_000)
         assertTrue(avisou)
-        val (segunda, avisouDeNovo) = observarDns(religar(primeira), EstadoDns.DESLIGADO, 1_000 + 60 * MINUTO_MS - 1)
+        val (segunda, avisouDeNovo) = observarDns(religar(primeira), EstadoDns.DESLIGADO, 1_000 + MINUTO_MS - 1)
         assertFalse(avisouDeNovo)
         assertEquals(1_000L, segunda.avisoTma)
         assertTrue(segunda.desligadoPorFora)
-        val (terceira, avisouDepois) = observarDns(religar(segunda), EstadoDns.DESLIGADO, 1_000 + 60 * MINUTO_MS)
+        val (terceira, avisouDepois) = observarDns(religar(segunda), EstadoDns.DESLIGADO, 1_000 + MINUTO_MS)
         assertTrue(avisouDepois)
-        assertEquals(1_000 + 60 * MINUTO_MS, terceira.avisoTma)
+        assertEquals(1_000 + MINUTO_MS, terceira.avisoTma)
+    }
+
+    @Test
+    fun `RN-53 RN-58 podeNotificarSites respeita cooldown de 1 min`() {
+        val (semAviso, pode1) = podeNotificarSites(EstadoSites(jaFuncionou = true, desligadoPorFora = true), 1_000L)
+        assertTrue(pode1)
+        assertEquals(1_000L, semAviso.avisoTma)
+
+        val (cedo, pode2) = podeNotificarSites(semAviso, 1_000L + MINUTO_MS - 1)
+        assertFalse(pode2)
+        assertEquals(1_000L, cedo.avisoTma)
+
+        val (liberado, pode3) = podeNotificarSites(semAviso, 1_000L + MINUTO_MS)
+        assertTrue(pode3)
+        assertEquals(1_000L + MINUTO_MS, liberado.avisoTma)
     }
 
     @Test

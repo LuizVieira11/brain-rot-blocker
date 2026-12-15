@@ -162,7 +162,7 @@
     <string name="defina_senha_primeiro">Defina uma senha primeiro</string>
     <string name="historico">Histórico</string>
     <string name="senha_passe">Passe o celular para quem vai guardar a senha.</string>
-    <string name="senha_explica">Com ela definida, só quem sabe a senha pode desligar, pausar ou afrouxar o bloqueio.</string>
+    <string name="senha_explica">Com ela definida, só quem sabe a senha pode desligar ou afrouxar o bloqueio.</string>
     <string name="campo_senha">Senha</string>
     <string name="campo_repetir">Repetir a senha</string>
     <string name="senha_requisitos">Mínimo de 10 caracteres, com letra maiúscula, número e caractere especial.</string>
@@ -304,4 +304,15 @@
     <string name="aviso_vpn_titulo">A VPN local não está ativa</string>
     <string name="para_desligar_vpn">Para desligar a VPN do filtro de sites.</string>
     <string name="para_remover_site">Para remover um domínio da lista pessoal.</string>
+    <string name="aviso_um_minuto_pausa">Falta 1 minuto para o fim da pausa</string>
+    <string name="notif_um_minuto_limite_titulo">Falta 1 minuto do seu limite de hoje</string>
+    <string name="notif_um_minuto_limite_texto">Os itens marcados serão bloqueados ao atingir o limite.</string>
+    <string name="notif_um_minuto_pausa_titulo">Falta 1 minuto para o fim da pausa</string>
+    <string name="notif_um_minuto_pausa_texto">O bloqueio de apps volta em seguida.</string>
+    <string name="admin_desativado_titulo">Administrador desativado</string>
+    <string name="admin_desativado_texto">O BrainRotBlocker agora pode ser desinstalado.</string>
+    <string name="vpn_conflito_dns_inicio_titulo">O DNS privado está contornando a VPN local</string>
+    <string name="vpn_conflito_dns_inicio_texto">O DNS privado estrito está ativo e pode contornar o filtro e deixar a navegação mais lenta. Coloque o DNS privado em Automático ou Desligado.</string>
+    <string name="vpn_passo_ligar_texto">Ligue a VPN local abaixo para concluir a configuração e liberar a lista pessoal.</string>
+    <string name="pausa_restam_qtd">Restam %1$d hoje</string>
 </resources>

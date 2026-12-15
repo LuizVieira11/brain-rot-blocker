@@ -21,7 +21,7 @@ class VpnEstadoTest {
     }
 
     @Test
-    fun `RN-56 RN-58 queda da VPN apos funcionar marca desligadoPorFora e notifica no maximo uma vez por hora`() {
+    fun `RN-56 RN-58 queda da VPN apos funcionar marca desligadoPorFora e notifica no maximo uma vez por minuto`() {
         val (ligado, _) = observarVpn(EstadoSites(), ativa = true, tma = 1_000L)
         val (caido1, avisa1) = observarVpn(ligado, ativa = false, tma = 2_000L)
         assertTrue(caido1.desligadoPorFora)
@@ -32,16 +32,28 @@ class VpnEstadoTest {
         assertFalse(avisa2)
         assertEquals(caido1, caido2)
 
-        // Religa e cai antes de 1 h: não reavisa
+        // Religa e cai antes de 1 min: não reavisa
         val (religado, _) = observarVpn(caido1, ativa = true, tma = 10_000L)
         val (caido3, avisa3) = observarVpn(religado, ativa = false, tma = 20_000L)
         assertTrue(caido3.desligadoPorFora)
         assertFalse(avisa3)
 
-        // Religa e cai depois de 1 h: avisa
-        val (religado2, _) = observarVpn(caido3, ativa = true, tma = 60 * MINUTO_MS + 3_000L)
-        val (_, avisa4) = observarVpn(religado2, ativa = false, tma = 60 * MINUTO_MS + 4_000L)
+        // Religa e cai depois de 1 min: avisa
+        val (religado2, _) = observarVpn(caido3, ativa = true, tma = MINUTO_MS + 3_000L)
+        val (_, avisa4) = observarVpn(religado2, ativa = false, tma = MINUTO_MS + 4_000L)
         assertTrue(avisa4)
+    }
+
+    @Test
+    fun `RN-56 RN-58 conflito DNS estrito com VPN ativa marca e libera ao desligar DNS`() {
+        val (ligado, _) = observarVpn(EstadoSites(), ativa = true, tma = 1_000L)
+        val (conflito, avisa) = observarVpn(ligado, ativa = false, tma = 2_000L)
+        assertTrue(conflito.desligadoPorFora)
+        assertTrue(avisa)
+
+        val (resolvido, avisaDepois) = observarVpn(conflito, ativa = true, tma = 3_000L)
+        assertFalse(resolvido.desligadoPorFora)
+        assertFalse(avisaDepois)
     }
 
     @Test

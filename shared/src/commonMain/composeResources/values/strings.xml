@@ -162,7 +162,7 @@
     <string name="defina_senha_primeiro">Set a password first</string>
     <string name="historico">History</string>
     <string name="senha_passe">Hand the phone to the person who will keep the password.</string>
-    <string name="senha_explica">Once it is set, only someone who knows the password can turn off, pause or loosen the blocking.</string>
+    <string name="senha_explica">Once it is set, only someone who knows the password can turn off or loosen the blocking.</string>
     <string name="campo_senha">Password</string>
     <string name="campo_repetir">Repeat the password</string>
     <string name="senha_requisitos">At least 10 characters, with an uppercase letter, a number and a special character.</string>
@@ -304,4 +304,15 @@
     <string name="aviso_vpn_titulo">Local VPN is not active</string>
     <string name="para_desligar_vpn">To turn off the site filter VPN.</string>
     <string name="para_remover_site">To remove a domain from the personal blocklist.</string>
+    <string name="aviso_um_minuto_pausa">1 minute left of your pause</string>
+    <string name="notif_um_minuto_limite_titulo">1 minute left of today's limit</string>
+    <string name="notif_um_minuto_limite_texto">Marked apps will be blocked when the limit ends.</string>
+    <string name="notif_um_minuto_pausa_titulo">1 minute left of your pause</string>
+    <string name="notif_um_minuto_pausa_texto">App blocking will resume soon.</string>
+    <string name="admin_desativado_titulo">Device admin turned off</string>
+    <string name="admin_desativado_texto">BrainRotBlocker can now be uninstalled.</string>
+    <string name="vpn_conflito_dns_inicio_titulo">Private DNS is bypassing the local VPN</string>
+    <string name="vpn_conflito_dns_inicio_texto">Strict Private DNS is active and may bypass the filter and slow down browsing. Set Private DNS to Automatic or Off.</string>
+    <string name="vpn_passo_ligar_texto">Turn on the local VPN below to finish setup and unlock your personal blocklist.</string>
+    <string name="pausa_restam_qtd">%1$d left today</string>
 </resources>

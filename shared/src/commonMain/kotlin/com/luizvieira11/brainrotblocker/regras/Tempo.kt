@@ -106,6 +106,19 @@ fun baseDaAmostra(baseMs: Long?, telaProvada: Boolean): Long? = baseMs.takeIf { 
 /** RN-27. */
 fun pausaAtiva(tempo: EstadoTempo): Boolean = tempo.pausaAteTma != null && tempo.tma < tempo.pausaAteTma
 
+/** RN-27: ms até faltar 1 min para o fim da pausa (0 se já está no último minuto; null se inativa). */
+fun restanteParaAvisoPausaMs(tempo: EstadoTempo): Long? {
+    val fim = tempo.pausaAteTma ?: return null
+    val restante = fim - tempo.tma
+    if (restante <= 0L) return null
+    return (restante - MINUTO_MS).coerceAtLeast(0L)
+}
+
+/** RN-27: dispara uma única vez quando a pausa cruza 1 min restante. */
+fun avisoUmMinutoPausa(antes: EstadoTempo, depois: EstadoTempo): Boolean =
+    restanteParaAvisoPausaMs(antes).let { it != null && it > 0L } &&
+        restanteParaAvisoPausaMs(depois) == 0L
+
 private fun diaNovo(tempo: EstadoTempo, hoje: Long): Boolean = tempo.diaPausas == null || hoje > tempo.diaPausas
 
 /** RN-27: null é recusa. Data que volta não renova as pausas do dia (como na RN-31). */
