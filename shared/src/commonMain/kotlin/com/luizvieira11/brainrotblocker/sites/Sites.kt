@@ -5,7 +5,7 @@ import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.TipoEvento
 import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
 
-/** RN-51: hostname para o DNS Privado; IPs para a VPN (Etapa 10). */
+/** RN-51: hostname para o DNS Privado; IPs para a VPN. */
 data class Provedor(val id: String, val hostname: String, val ips: List<String>)
 
 const val PROVEDOR_PADRAO = "cleanbrowsing-adult"
@@ -49,7 +49,7 @@ data class LeituraDns(val ativo: Boolean, val nome: String?, val temRede: Boolea
 /** Spec 6.1. [avisoTma]: último aviso da RN-53. */
 data class EstadoSites(val jaFuncionou: Boolean = false, val desligadoPorFora: Boolean = false, val avisoTma: Long? = null)
 
-private const val INTERVALO_AVISO_MS = 1 * MINUTO_MS
+const val INTERVALO_AVISO_MS = 1 * MINUTO_MS
 
 /** RN-53 e RN-58: respeita o cooldown de 1 min entre notificações. */
 fun podeNotificarSites(estado: EstadoSites, tma: Long): Pair<EstadoSites, Boolean> {
@@ -57,23 +57,22 @@ fun podeNotificarSites(estado: EstadoSites, tma: Long): Pair<EstadoSites, Boolea
     return estado.copy(avisoTma = if (avisa) tma else estado.avisoTma) to avisa
 }
 
-/** RN-53 e RN-58: o novo estado e se é hora de notificar. SEM_REDE não muda nada. */
-fun observarDns(antes: EstadoSites, dns: EstadoDns, tma: Long): Pair<EstadoSites, Boolean> = when {
-    dns == EstadoDns.SEM_REDE -> antes to false
-    dns == EstadoDns.VERIFICADO -> antes.copy(jaFuncionou = true, desligadoPorFora = false) to false
+private fun observarFiltro(antes: EstadoSites, funcionando: Boolean, tma: Long): Pair<EstadoSites, Boolean> = when {
+    funcionando -> antes.copy(jaFuncionou = true, desligadoPorFora = false) to false
     !antes.jaFuncionou || antes.desligadoPorFora -> antes to false
     else -> podeNotificarSites(antes.copy(desligadoPorFora = true), tma)
 }
+
+/** RN-53 e RN-58: o novo estado e se é hora de notificar. SEM_REDE não muda nada. */
+fun observarDns(antes: EstadoSites, dns: EstadoDns, tma: Long): Pair<EstadoSites, Boolean> =
+    if (dns == EstadoDns.SEM_REDE) antes to false else observarFiltro(antes, dns == EstadoDns.VERIFICADO, tma)
 
 /** RN-56 e RN-58: estado da VPN local; cai por fora quando estava ativa e para. */
-fun observarVpn(antes: EstadoSites, ativa: Boolean, tma: Long): Pair<EstadoSites, Boolean> = when {
-    ativa -> antes.copy(jaFuncionou = true, desligadoPorFora = false) to false
-    !antes.jaFuncionou || antes.desligadoPorFora -> antes to false
-    else -> podeNotificarSites(antes.copy(desligadoPorFora = true), tma)
-}
+fun observarVpn(antes: EstadoSites, ativa: Boolean, tma: Long): Pair<EstadoSites, Boolean> =
+    observarFiltro(antes, ativa, tma)
 
 /** RN-58: desligar a VPN pelo app (com senha) zera o estado para não travar navegadores. */
-fun vpnDesligadaPeloApp(@Suppress("UNUSED_PARAMETER") antes: EstadoSites): EstadoSites = EstadoSites()
+fun vpnDesligadaPeloApp(): EstadoSites = EstadoSites()
 
 /** DNS privado em modo estrito (hostname definido) conflita com a VPN local de DNS. */
 fun dnsEstritoConflitaComVpn(dns: LeituraDns): Boolean =

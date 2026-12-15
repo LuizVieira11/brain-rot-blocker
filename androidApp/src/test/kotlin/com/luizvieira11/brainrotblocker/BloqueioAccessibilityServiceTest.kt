@@ -17,7 +17,6 @@ import com.luizvieira11.brainrotblocker.regras.MINUTO_MS
 import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.TipoEvento
 import com.luizvieira11.brainrotblocker.sites.EstadoSites
-import com.luizvieira11.brainrotblocker.sites.LeituraDns
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -77,6 +76,22 @@ class BloqueioAccessibilityServiceTest {
         assertFalse(preferencias.lerHistorico().any { it.tipo == TipoEvento.DNS_DESLIGADO })
     }
 
+    private fun registrarNavegador(pacote: String) {
+        val componente = ComponentName(pacote, "$pacote.Principal")
+        shadowOf(app.packageManager).apply {
+            addActivityIfNotPresent(componente)
+            addIntentFilterForActivity(
+                componente,
+                IntentFilter(Intent.ACTION_VIEW).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    addCategory(Intent.CATEGORY_DEFAULT)
+                    addDataScheme("http")
+                    addDataScheme("https")
+                },
+            )
+        }
+    }
+
     @Test
     fun navegadorReativado_RN59_RN12_voltaAoFiltroDePacotes() {
         val navegador = "com.exemplo.navegador"
@@ -85,18 +100,7 @@ class BloqueioAccessibilityServiceTest {
         preferencias.salvarSites(EstadoSites(jaFuncionou = true, desligadoPorFora = true))
         val servico = conectar()
 
-        val componente = ComponentName(navegador, "$navegador.Principal")
-        val pacotes = shadowOf(app.packageManager)
-        pacotes.addActivityIfNotPresent(componente)
-        pacotes.addIntentFilterForActivity(
-            componente,
-            IntentFilter(Intent.ACTION_VIEW).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                addCategory(Intent.CATEGORY_DEFAULT)
-                addDataScheme("http")
-                addDataScheme("https")
-            },
-        )
+        registrarNavegador(navegador)
         // Pré-condições: o sistema já o vê como navegador, o serviço ainda não.
         val endereco = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
             .addCategory(Intent.CATEGORY_BROWSABLE)
@@ -144,19 +148,7 @@ class BloqueioAccessibilityServiceTest {
     @Test
     fun `RN-53 RN-58 notificacao de sites usa timeoutAfter de 60s e notifica ao bloquear navegador`() {
         val navegador = "com.exemplo.nav58"
-        val componente = ComponentName(navegador, "$navegador.Principal")
-        shadowOf(app.packageManager).apply {
-            addActivityIfNotPresent(componente)
-            addIntentFilterForActivity(
-                componente,
-                IntentFilter(Intent.ACTION_VIEW).apply {
-                    addCategory(Intent.CATEGORY_BROWSABLE)
-                    addCategory(Intent.CATEGORY_DEFAULT)
-                    addDataScheme("http")
-                    addDataScheme("https")
-                },
-            )
-        }
+        registrarNavegador(navegador)
         preferencias.salvarSenha(EstadoSenha(hash = "h", sal = "s"))
         preferencias.salvarConfig(sitesPorDns("cleanbrowsing-adult"))
         preferencias.salvarSites(EstadoSites(jaFuncionou = true))
@@ -189,25 +181,11 @@ class BloqueioAccessibilityServiceTest {
         val servico = conectar()
         servico.vpnAtiva = { true }
 
-        ReflectionHelpers.callInstanceMethod<Unit>(
-            servico,
-            "aoMudarDns",
-            ReflectionHelpers.ClassParameter.from(
-                LeituraDns::class.java,
-                LeituraDns(ativo = true, nome = "dns.google", temRede = true),
-            ),
-        )
+        entregarDnsPrivado(servico, "dns.google")
         rodarPendentes()
         assertTrue(preferencias.lerSites().desligadoPorFora)
 
-        ReflectionHelpers.callInstanceMethod<Unit>(
-            servico,
-            "aoMudarDns",
-            ReflectionHelpers.ClassParameter.from(
-                LeituraDns::class.java,
-                LeituraDns(ativo = true, nome = null, temRede = true),
-            ),
-        )
+        entregarDnsPrivado(servico, null)
         rodarPendentes()
         assertFalse(preferencias.lerSites().desligadoPorFora)
     }

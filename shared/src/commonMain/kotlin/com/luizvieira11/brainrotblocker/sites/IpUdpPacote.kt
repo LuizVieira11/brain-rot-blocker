@@ -79,8 +79,8 @@ private fun montarRespostaIpv4Udp(recebido: PacoteUdpRecebido, payloadResposta: 
     out[0] = 0x45
     out[2] = (totalLen ushr 8).toByte()
     out[3] = totalLen.toByte()
-    out[6] = 0x40 // Don't Fragment
-    out[8] = 64 // TTL
+    out[6] = 0x40
+    out[8] = 64
     out[9] = PROTOCOLO_UDP.toByte()
     recebido.ipDestino.copyInto(out, 12)
     recebido.ipOrigem.copyInto(out, 16)
@@ -110,7 +110,7 @@ private fun montarRespostaIpv6Udp(recebido: PacoteUdpRecebido, payloadResposta: 
     out[4] = (udpLen ushr 8).toByte()
     out[5] = udpLen.toByte()
     out[6] = PROTOCOLO_UDP.toByte()
-    out[7] = 64 // Hop Limit
+    out[7] = 64
     recebido.ipDestino.copyInto(out, 8)
     recebido.ipOrigem.copyInto(out, 24)
 
@@ -171,6 +171,3 @@ private fun checksumUdp(somaInicial: Int): Int {
     val c = checksum(somaInicial)
     return if (c == 0) 0xFFFF else c
 }
-
-private fun u16(bytes: ByteArray, offset: Int): Int =
-    ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)

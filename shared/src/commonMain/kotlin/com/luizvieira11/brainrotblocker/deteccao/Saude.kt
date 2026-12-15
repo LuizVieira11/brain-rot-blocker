@@ -19,7 +19,7 @@ data class Saude(
 
 /** RN-13: só onde há tela para reconhecer. App inteiro não depende dela, e o TikTok só tem isso. */
 fun monitoraSaude(recursos: Set<Recurso>, app: AppAlvo): Boolean =
-    app != AppAlvo.TIKTOK && app.appInteiro !in recursos && app.recursos.any { it in recursos }
+    app.appInteiro !in recursos && app.recursos.any { it in recursos }
 
 /**
  * Uma leitura do app em primeiro plano. A contagem só arma em versão nova (a primeira vista conta) e

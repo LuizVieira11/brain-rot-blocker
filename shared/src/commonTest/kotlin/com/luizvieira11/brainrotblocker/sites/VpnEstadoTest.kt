@@ -45,21 +45,8 @@ class VpnEstadoTest {
     }
 
     @Test
-    fun `RN-56 RN-58 conflito DNS estrito com VPN ativa marca e libera ao desligar DNS`() {
-        val (ligado, _) = observarVpn(EstadoSites(), ativa = true, tma = 1_000L)
-        val (conflito, avisa) = observarVpn(ligado, ativa = false, tma = 2_000L)
-        assertTrue(conflito.desligadoPorFora)
-        assertTrue(avisa)
-
-        val (resolvido, avisaDepois) = observarVpn(conflito, ativa = true, tma = 3_000L)
-        assertFalse(resolvido.desligadoPorFora)
-        assertFalse(avisaDepois)
-    }
-
-    @Test
     fun `RN-58 vpnDesligadaPeloApp zera EstadoSites sem ativar bloqueio de navegadores`() {
-        val antes = EstadoSites(jaFuncionou = true, desligadoPorFora = false, avisoTma = 500L)
-        val depois = vpnDesligadaPeloApp(antes)
+        val depois = vpnDesligadaPeloApp()
         assertFalse(depois.jaFuncionou)
         assertFalse(depois.desligadoPorFora)
         assertFalse(navegadoresBloqueados(temSenha = true, metodo = MetodoSites.VPN_LOCAL, sites = depois))
@@ -85,6 +72,5 @@ class VpnEstadoTest {
     fun `operacoes de senha da VPN seguem RN-41`() {
         assertTrue(Operacao.DESLIGAR_VPN.exigeSenha)
         assertTrue(Operacao.REMOVER_SITE.exigeSenha)
-        assertFalse(Operacao.RELIGAR_VPN.exigeSenha)
     }
 }

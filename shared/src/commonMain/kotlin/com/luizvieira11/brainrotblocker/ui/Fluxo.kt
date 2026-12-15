@@ -82,6 +82,8 @@ data class Fluxo(
 
     fun abrirDivulgacaoVpn(): Fluxo = copy(pagina = Pagina.DIVULGACAO_VPN, origem = pagina)
 
+    fun voltarParaSites(): Fluxo = copy(pagina = Pagina.SITES)
+
     fun editar(): Fluxo = copy(pagina = Pagina.O_QUE)
 
     fun abrirAjustes(): Fluxo = copy(pagina = Pagina.AJUSTES)
@@ -90,7 +92,7 @@ data class Fluxo(
 fun fluxoInicial(primeiroUso: Boolean): Fluxo =
     Fluxo(if (primeiroUso) Pagina.BOAS_VINDAS else Pagina.INICIO, primeiroUso)
 
-private val FAIXA_PADRAO = Faixa(8 * 60, 22 * 60, DiaSemana.entries.toSet())
+internal val FAIXA_PADRAO = Faixa(8 * 60, 22 * 60, DiaSemana.entries.toSet())
 
 /** O que os passos 1 e 2 editam: o salvo, ou a pré-seleção (RN-02); sempre com ao menos uma faixa. */
 fun rascunhoInicial(salva: ConfigBloqueio?, instalados: Set<AppAlvo>): ConfigBloqueio {

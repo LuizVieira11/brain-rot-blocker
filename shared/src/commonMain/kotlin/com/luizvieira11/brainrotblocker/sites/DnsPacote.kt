@@ -45,11 +45,11 @@ fun montarRespostaErroDns(consulta: ByteArray, rcode: Int): ByteArray {
     out[0] = consulta[0]
     out[1] = consulta[1]
     val rd = consulta[2].toInt() and 0x01
-    out[2] = (0x80 or rd).toByte() // QR=1, Opcode=0, AA=0, TC=0, RD
-    out[3] = (0x80 or (rcode and 0x0F)).toByte() // RA=1, Z=0, RCODE
+    out[2] = (0x80 or rd).toByte()
+    out[3] = (0x80 or (rcode and 0x0F)).toByte()
     if (pergunta != null) {
         out[4] = 0
-        out[5] = 1 // QDCOUNT = 1
+        out[5] = 1
         consulta.copyInto(out, destinationOffset = 12, startIndex = 12, endIndex = pergunta.fimOffset)
     }
     return out
@@ -116,7 +116,7 @@ private fun lerNomeDns(bytes: ByteArray, inicio: Int): Pair<String, Int>? {
     return rotulos.joinToString(".") to fimOffset
 }
 
-private fun u16(bytes: ByteArray, offset: Int): Int =
+internal fun u16(bytes: ByteArray, offset: Int): Int =
     ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
 
 private fun u32(bytes: ByteArray, offset: Int): Int =

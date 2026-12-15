@@ -121,12 +121,10 @@ class ClienteDoTTest {
         val raw = RawSocketFalso()
         val respEsperada = byteArrayOf(0x12, 0x34, 0x81.toByte(), 0x80.toByte())
         lateinit var sslUsado: SslSocketFalso
-        val eventos = mutableListOf<String>()
 
         val cliente = ClienteDoT(
             provedor = { Provedor("p", "dns.example.com", listOf("1.1.1.3")) },
             protegerSocket = { sock ->
-                eventos.add("protect")
                 (sock as RawSocketFalso).ordem.add("protect")
                 true
             },

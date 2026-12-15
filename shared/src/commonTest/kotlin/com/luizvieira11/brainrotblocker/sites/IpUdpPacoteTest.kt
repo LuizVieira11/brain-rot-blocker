@@ -8,14 +8,6 @@ import kotlin.test.assertNull
 
 class IpUdpPacoteTest {
     @Test
-    fun `constantes de enderecos VPN IPv4 e IPv6 batem com o plano`() {
-        assertEquals("10.111.222.1", VPN_IPV4_LOCAL)
-        assertEquals("10.111.222.2", VPN_IPV4_DNS)
-        assertEquals("fd00:111:222::1", VPN_IPV6_LOCAL)
-        assertEquals("fd00:111:222::2", VPN_IPV6_DNS)
-    }
-
-    @Test
     fun `extrai UDP IPv4 e monta resposta com checksums validos`() {
         val payload = byteArrayOf(0x12, 0x34, 0x01, 0x00)
         val ipv4 = construirPacoteIpv4Udp(

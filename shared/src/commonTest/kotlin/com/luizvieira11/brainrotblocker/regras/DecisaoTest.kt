@@ -63,20 +63,6 @@ class DecisaoTest {
     }
 
     @Test
-    fun `configuracao fixa da Etapa 3 bloqueia TikTok inteiro, Shorts e Reels`() {
-        // Guarda: é o padrão da RN-02 que esta etapa sabe executar. RN-12: o filtro segue a config.
-        assertEquals(setOf(Recurso.TIKTOK_APP, Recurso.YT_SHORTS, Recurso.IG_REELS), RECURSOS_FIXOS)
-        assertEquals(Acao.Nenhuma, decidir(RECURSOS_FIXOS, YOUTUBE))
-        assertEquals(Acao.Voltar(Recurso.YT_SHORTS), decidir(RECURSOS_FIXOS, YOUTUBE, Tela.YT_SHORTS_PLAYER))
-        assertEquals(Acao.Nenhuma, decidir(RECURSOS_FIXOS, INSTAGRAM))
-        assertEquals(Acao.Voltar(Recurso.IG_REELS), decidir(RECURSOS_FIXOS, INSTAGRAM, Tela.IG_REELS_ABA))
-        assertEquals(
-            setOf(TIKTOK, "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go", YOUTUBE, INSTAGRAM),
-            pacotesMonitorados(RECURSOS_FIXOS),
-        )
-    }
-
-    @Test
     fun `RN-05 player de Shorts com Shorts ligado volta`() {
         assertEquals(
             Acao.Voltar(Recurso.YT_SHORTS),

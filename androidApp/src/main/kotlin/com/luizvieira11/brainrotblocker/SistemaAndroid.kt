@@ -50,8 +50,8 @@ internal val SEM_REDE = LeituraDns(ativo = false, nome = null, temRede = false)
 internal fun LinkProperties.leituraDns() = LeituraDns(isPrivateDnsActive, privateDnsServerName, temRede = true)
 
 /**
- * A rede padrão vista por callback: sem a permissão de internet (que o app não pede), `activeNetwork` vem
- * nulo no Android recente, mas o callback entrega o que mudou. Um registro por processo.
+ * A rede padrão vista por callback: no Android recente `activeNetwork` pode vir nulo
+ * sem estado sincronizado, mas o callback entrega o que mudou. Um registro por processo.
  */
 private object RedeAtual : ConnectivityManager.NetworkCallback() {
     @Volatile
@@ -142,13 +142,8 @@ internal class SistemaAndroid(
         if (android13) abrir(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, doApp()))
     }
 
-    override fun versaoInstalada(app: AppAlvo): Long? = app.pacotes.firstNotNullOfOrNull { pacote ->
-        try {
-            activity.packageManager.getPackageInfo(pacote, 0).longVersionCode
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }
-    }
+    override fun versaoInstalada(app: AppAlvo): Long? =
+        app.pacotes.firstNotNullOfOrNull { versaoDoPacote(activity.packageManager, it) }
 
     override fun lerConfig() = preferencias.lerConfig()
     override fun salvarConfig(config: ConfigBloqueio) = preferencias.salvarConfig(config)
@@ -250,7 +245,7 @@ internal class SistemaAndroid(
     }
 
     override fun agoraEpochMs() = System.currentTimeMillis()
-    override fun offsetFusoMin(epochMs: Long) = TimeZone.getDefault().getOffset(epochMs) / 60_000
+    override fun offsetFusoMin(epochMs: Long) = offsetFusoMinLocal(epochMs)
 
     override fun mostrarPausa(textos: TextoPausa, fimEpochMs: Long) = notificarPausa(activity, textos, fimEpochMs)
     override fun cancelarPausa() = cancelarNotificacaoPausa(activity)
@@ -263,4 +258,12 @@ internal class SistemaAndroid(
         }
         activity.enableEdgeToEdge(statusBarStyle = estilo(topoEscuro), navigationBarStyle = estilo(baixoEscuro))
     }
+}
+
+internal fun offsetFusoMinLocal(epochMs: Long): Int = TimeZone.getDefault().getOffset(epochMs) / 60_000
+
+internal fun versaoDoPacote(pm: PackageManager, pacote: String): Long? = try {
+    pm.getPackageInfo(pacote, 0).longVersionCode
+} catch (_: PackageManager.NameNotFoundException) {
+    null
 }

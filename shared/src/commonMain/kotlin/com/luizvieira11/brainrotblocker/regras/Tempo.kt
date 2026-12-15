@@ -9,6 +9,7 @@ private const val SUSPEITA_MS = DIA_MS
 private const val TOLERANCIA_HORA_MS = 2 * MINUTO_MS
 val DURACOES_PAUSA_MIN = setOf(5, 15, 30)
 const val MAX_PAUSAS_POR_DURACAO = 5
+const val MAX_FAIXAS = 10
 
 data class DataLocal(val dia: Long, val diaSemana: DiaSemana, val minuto: Int, val msDesdeMeiaNoite: Long)
 
@@ -28,7 +29,7 @@ fun faixaValida(faixa: Faixa): Boolean =
     minutoValido(faixa.inicioMin) && minutoValido(faixa.fimMin) &&
         faixa.inicioMin != faixa.fimMin && faixa.dias.isNotEmpty()
 
-fun faixasValidas(faixas: List<Faixa>): Boolean = faixas.size <= 10 && faixas.all(::faixaValida)
+fun faixasValidas(faixas: List<Faixa>): Boolean = faixas.size <= MAX_FAIXAS && faixas.all(::faixaValida)
 
 /** RN-21: a faixa que cruza a meia-noite pertence ao dia do início. */
 fun faixaVale(faixa: Faixa, local: DataLocal): Boolean {

@@ -220,81 +220,40 @@ fun ListaPermissoes(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
 /** O3: divulgação em destaque, com o texto da spec 3.1. */
 @Composable
 fun Divulgacao(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
-    val rolagem = rememberScrollState()
-    var leu by remember { mutableStateOf(false) }
-    // maxValue só vale depois de medir a tela.
-    LaunchedEffect(rolagem.value, rolagem.maxValue) {
-        if (rolagem.maxValue != Int.MAX_VALUE && rolagem.value >= rolagem.maxValue) leu = true
-    }
-    Scaffold(
-        topBar = { BarraSuperior(stringResource(Res.string.o3_barra), aoVoltar) },
-        bottomBar = {
-            val recusar: @Composable (Modifier) -> Unit = { modifier ->
-                OutlinedButton(
-                    onClick = { estado.fluxo = estado.fluxo.recusar() },
-                    modifier = modifier.heightIn(min = 56.dp),
-                ) { Text(stringResource(Res.string.recusar), textAlign = TextAlign.Center) }
-            }
-            val aceitar: @Composable (Modifier) -> Unit = { modifier ->
-                BotaoGradiente(
-                    stringResource(Res.string.aceitar_abrir),
-                    {
-                        estado.fluxo = estado.fluxo.aceitar()
-                        estado.caminhoManual = !sistema.abrirAcessibilidade()
-                    },
-                    modifier,
-                    habilitado = leu,
-                )
-            }
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                val margem = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(12.dp)
-                // DESIGN 6: com fonte grande, lado a lado partiria as palavras.
-                if (LocalDensity.current.fontScale > 1.3f) {
-                    Column(margem, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        aceitar(Modifier.fillMaxWidth())
-                        recusar(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(margem.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        recusar(Modifier.weight(1f).fillMaxHeight())
-                        aceitar(Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
-            }
+    TelaDivulgacao(
+        tituloBarra = stringResource(Res.string.o3_barra),
+        icone = Res.drawable.ic_accessibility_new,
+        descricaoIcone = null,
+        rotuloAceitar = stringResource(Res.string.aceitar_abrir),
+        rotuloRecusar = stringResource(Res.string.recusar),
+        aoVoltar = aoVoltar,
+        aoRecusar = { estado.fluxo = estado.fluxo.recusar() },
+        aoAceitar = {
+            estado.fluxo = estado.fluxo.aceitar()
+            estado.caminhoManual = !sistema.abrirAcessibilidade()
         },
-    ) { margens ->
-        Column(
-            Modifier.fillMaxSize().padding(margens).verticalScroll(rolagem).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_accessibility_new),
-                null,
-                Modifier.size(48.dp),
-                MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                stringResource(Res.string.divulgacao_titulo),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            listOf(
-                Res.string.divulgacao_le_titulo to Res.string.divulgacao_le,
-                Res.string.divulgacao_para_titulo to Res.string.divulgacao_para,
-                Res.string.divulgacao_faz_titulo to Res.string.divulgacao_faz,
-                Res.string.divulgacao_vai_titulo to Res.string.divulgacao_vai,
-            ).forEach { (titulo, texto) ->
-                Column {
-                    Text(
-                        stringResource(titulo),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(stringResource(texto), style = MaterialTheme.typography.bodyLarge)
-                }
+    ) {
+        Text(
+            stringResource(Res.string.divulgacao_titulo),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        listOf(
+            Res.string.divulgacao_le_titulo to Res.string.divulgacao_le,
+            Res.string.divulgacao_para_titulo to Res.string.divulgacao_para,
+            Res.string.divulgacao_faz_titulo to Res.string.divulgacao_faz,
+            Res.string.divulgacao_vai_titulo to Res.string.divulgacao_vai,
+        ).forEach { (titulo, texto) ->
+            Column {
+                Text(
+                    stringResource(titulo),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(stringResource(texto), style = MaterialTheme.typography.bodyLarge)
             }
-            Text(stringResource(Res.string.divulgacao_desligar), style = MaterialTheme.typography.bodyLarge)
         }
+        Text(stringResource(Res.string.divulgacao_desligar), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

@@ -9,6 +9,7 @@ import android.content.Intent
 import com.luizvieira11.brainrotblocker.deteccao.AppAlvo
 import com.luizvieira11.brainrotblocker.regras.TextoNotificacao
 import com.luizvieira11.brainrotblocker.regras.TextoPausa
+import com.luizvieira11.brainrotblocker.sites.INTERVALO_AVISO_MS
 
 private const val CANAL_AVISOS = "avisos"
 private const val CANAL_PAUSA = "pausa"
@@ -29,14 +30,38 @@ private fun abrirApp(context: Context): PendingIntent = PendingIntent.getActivit
     PendingIntent.FLAG_IMMUTABLE,
 )
 
+private fun gerenteComCanal(
+    context: Context,
+    canal: String,
+    nomeCanal: String,
+    importancia: Int,
+): NotificationManager {
+    val gerente = context.getSystemService(NotificationManager::class.java)
+    gerente.createNotificationChannel(NotificationChannel(canal, nomeCanal, importancia))
+    return gerente
+}
+
+private fun notificacaoBase(
+    context: Context,
+    canal: String,
+    titulo: String,
+    texto: String? = null,
+): Notification.Builder = Notification.Builder(context, canal)
+    .setSmallIcon(R.drawable.ic_notificacao)
+    .setContentTitle(titulo)
+    .setContentIntent(abrirApp(context))
+    .apply {
+        if (texto != null) {
+            setContentText(texto)
+            setStyle(Notification.BigTextStyle().bigText(texto))
+        }
+    }
+
 /** RN-27 e DESIGN 5.5: some sozinha no fim. */
 internal fun notificarPausa(context: Context, textos: TextoPausa, fimEpochMs: Long) {
     val restante = fimEpochMs - System.currentTimeMillis()
     if (restante <= 0) return
-    val gerente = context.getSystemService(NotificationManager::class.java)
-    gerente.createNotificationChannel(
-        NotificationChannel(CANAL_PAUSA, textos.canal, NotificationManager.IMPORTANCE_LOW),
-    )
+    val gerente = gerenteComCanal(context, CANAL_PAUSA, textos.canal, NotificationManager.IMPORTANCE_LOW)
     val retomar = PendingIntent.getBroadcast(
         context,
         0,
@@ -45,16 +70,13 @@ internal fun notificarPausa(context: Context, textos: TextoPausa, fimEpochMs: Lo
     )
     gerente.notify(
         ID_PAUSA,
-        Notification.Builder(context, CANAL_PAUSA)
-            .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle(textos.titulo)
+        notificacaoBase(context, CANAL_PAUSA, textos.titulo)
             .setWhen(fimEpochMs)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setTimeoutAfter(restante)
             .setOngoing(true)
-            .setContentIntent(abrirApp(context))
             .addAction(Notification.Action.Builder(null, textos.acao, retomar).build())
             .build(),
     )
@@ -72,7 +94,7 @@ internal fun notificarQuebrada(context: Context, app: AppAlvo, textos: TextoNoti
 internal fun notificarSenhaRemovida(context: Context, textos: TextoNotificacao) = avisar(context, ID_SENHA, textos)
 
 /** RN-53, RN-56 e RN-58: expira automaticamente após [timeoutMs]. */
-internal fun notificarSites(context: Context, textos: TextoNotificacao, timeoutMs: Long = 60_000L) =
+internal fun notificarSites(context: Context, textos: TextoNotificacao, timeoutMs: Long = INTERVALO_AVISO_MS) =
     avisar(context, ID_SITES, textos, timeoutMs)
 
 /** RN-24 e RN-27: aviso de 1 minuto restante (limite diário ou pausa). */
@@ -85,31 +107,15 @@ internal fun notificarAdminDesativado(context: Context, textos: TextoNotificacao
 
 /** Notificação contínua do serviço VPN em primeiro plano. */
 internal fun notificacaoVpn(context: Context, textos: TextoNotificacao): Notification {
-    val gerente = context.getSystemService(NotificationManager::class.java)
-    gerente.createNotificationChannel(
-        NotificationChannel(CANAL_VPN, textos.canal, NotificationManager.IMPORTANCE_LOW),
-    )
-    return Notification.Builder(context, CANAL_VPN)
-        .setSmallIcon(R.drawable.ic_notificacao)
-        .setContentTitle(textos.titulo)
-        .setContentText(textos.texto)
+    gerenteComCanal(context, CANAL_VPN, textos.canal, NotificationManager.IMPORTANCE_LOW)
+    return notificacaoBase(context, CANAL_VPN, textos.titulo, textos.texto)
         .setOngoing(true)
-        .setContentIntent(abrirApp(context))
         .build()
 }
 
 private fun avisar(context: Context, id: Int, textos: TextoNotificacao, timeoutMs: Long? = null) {
-    val gerente = context.getSystemService(NotificationManager::class.java)
-    gerente.createNotificationChannel(
-        NotificationChannel(CANAL_AVISOS, textos.canal, NotificationManager.IMPORTANCE_DEFAULT),
-    )
-    val builder = Notification.Builder(context, CANAL_AVISOS)
-        .setSmallIcon(R.drawable.ic_notificacao)
-        .setContentTitle(textos.titulo)
-        .setContentText(textos.texto)
-        .setStyle(Notification.BigTextStyle().bigText(textos.texto))
-        .setContentIntent(abrirApp(context))
-        .setAutoCancel(true)
+    val gerente = gerenteComCanal(context, CANAL_AVISOS, textos.canal, NotificationManager.IMPORTANCE_DEFAULT)
+    val builder = notificacaoBase(context, CANAL_AVISOS, textos.titulo, textos.texto).setAutoCancel(true)
     if (timeoutMs != null) builder.setTimeoutAfter(timeoutMs)
     gerente.notify(id, builder.build())
 }

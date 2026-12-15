@@ -1,6 +1,5 @@
 package com.luizvieira11.brainrotblocker.regras
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -42,10 +41,7 @@ class MensagemTest {
     private fun confere(pasta: String, esperado: Map<Alvo, String>) {
         // Um alvo novo sem texto quebra aqui.
         assertEquals(Recurso.entries.size + 1, esperado.size)
-        val xml = File("src/commonMain/composeResources/$pasta/strings.xml").readText(Charsets.UTF_8)
-        val textos = Regex("<string name=\"([^\"]+)\">(.*?)</string>")
-            .findAll(xml)
-            .associate { it.groupValues[1] to it.groupValues[2] }
+        val textos = lerStringsXml(pasta)
         val modelo = textos.getValue("mensagem_bloqueio")
         esperado.forEach { (alvo, texto) ->
             assertEquals(texto, modelo.replace("%1\$s", textos.getValue(nomeDoAlvo(alvo).key)), "$pasta $alvo")

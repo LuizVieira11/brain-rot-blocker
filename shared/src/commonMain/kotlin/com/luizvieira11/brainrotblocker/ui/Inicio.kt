@@ -144,16 +144,8 @@ private fun lerPainel(sistema: Sistema): Painel {
 @Composable
 fun Inicio(sistema: Sistema, estado: EstadoApp) {
     // Com a tela à frente, relê a cada segundo: a pausa acaba, o consumo anda e a permissão muda.
-    var volta by remember { mutableIntStateOf(0) }
-    val dono = LocalLifecycleOwner.current
-    LaunchedEffect(dono) {
-        dono.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                volta++
-                delay(1000)
-            }
-        }
-    }
+    var recarregar by remember { mutableIntStateOf(0) }
+    val volta = cadaSegundo() + recarregar
     val painel = remember(volta) { lerPainel(sistema) }
     val config = painel.config
     var folhaAberta by rememberSaveable { mutableStateOf(false) }
@@ -174,7 +166,7 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
         // Ler, alterar e gravar sem suspender.
         val novo = pausar(sistema.tempoAtual(), minutos, dataLocal(agora, offset).dia, cota) ?: return
         sistema.salvarTempo(novo)
-        volta++
+        recarregar++
         val fim = fimDaPausaEpoch(novo, agora) ?: return
         val h24 = sistema.hora24
         escopo.launch {
@@ -187,16 +179,8 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
     fun retomarAgora() {
         sistema.salvarTempo(retomar(sistema.tempoAtual()))
         sistema.cancelarPausa()
-        volta++
+        recarregar++
         escopo.launch { avisos.showSnackbar(getString(Res.string.pausa_encerrada)) }
-    }
-
-    // A pausa pedida passou pela senha.
-    LaunchedEffect(estado.pausaLiberada) {
-        if (estado.pausaLiberada) {
-            estado.pausaLiberada = false
-            pausarPor(estado.minutosPausa)
-        }
     }
 
     // RN-32 e RN-46: o histórico não repete a mesma queda.
@@ -239,7 +223,7 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Avisos(sistema, estado, painel) { volta++ }
+            Avisos(sistema, estado, painel) { recarregar++ }
             CartaoEstado(
                 sistema,
                 estado,
@@ -284,8 +268,7 @@ fun Inicio(sistema: Sistema, estado: EstadoApp) {
         ModalBottomSheet(onDismissRequest = { folhaAberta = false }, shape = MaterialTheme.shapes.large) {
             FolhaPausa(restantes, pausasDesligadas(config.pausas)) { minutos ->
                 folhaAberta = false
-                estado.minutosPausa = minutos
-                estado.pedir(Operacao.PAUSAR, sistema) { pausarPor(minutos) }
+                pausarPor(minutos)
             }
         }
     }
@@ -611,17 +594,18 @@ private fun FolhaPausa(restantes: Map<Int, Int>?, desligadas: Boolean, aoPausar:
     ) {
         Titulo(stringResource(Res.string.pausa_titulo))
         Text(stringResource(Res.string.pausa_pergunta), style = MaterialTheme.typography.bodyLarge)
-        val empilhar = LocalDensity.current.fontScale > 1.3f
+        val empilhar = LocalDensity.current.fontScale > ESCALA_FONTE_EMPILHAR
         Grupo {
             Column(Modifier.selectableGroup()) {
                 DURACOES_PAUSA_MIN.forEachIndexed { indice, opcao ->
                     if (indice > 0) Divisor()
                     val habilitada = livre(opcao)
                     val selecionada = opcao == minutos && habilitada
-                    val textoSaldo = if (restantes == null) {
-                        stringResource(Res.string.sem_limite)
-                    } else {
-                        stringResource(Res.string.pausa_restam_qtd, restantes[opcao] ?: 0)
+                    val qtd = restantes?.get(opcao) ?: 0
+                    val textoSaldo = when {
+                        restantes == null -> stringResource(Res.string.sem_limite)
+                        qtd == 1 -> stringResource(Res.string.pausa_resta_uma)
+                        else -> stringResource(Res.string.pausa_restam_qtd, qtd)
                     }
                     val corTexto = if (habilitada) {
                         MaterialTheme.colorScheme.onSurface

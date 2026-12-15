@@ -45,7 +45,7 @@ fun App(sistema: Sistema, botaoVoltar: @Composable (Boolean, () -> Unit) -> Unit
         val pagina = estado.fluxo.pagina
         // O1 tem gradiente atrás da barra de status.
         LaunchedEffect(noite, pagina) { sistema.ajustarBarras(noite || pagina == Pagina.BOAS_VINDAS, noite) }
-        val voltar: () -> Unit = { estado.fluxo.voltar()?.let { estado.fluxo = it } }
+        val voltar: () -> Unit = { estado.voltar() }
         botaoVoltar(estado.fluxo.voltar() != null, voltar)
         // RN-42: sair do app encerra a sessão liberada.
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { estado.aoSairDoApp() }

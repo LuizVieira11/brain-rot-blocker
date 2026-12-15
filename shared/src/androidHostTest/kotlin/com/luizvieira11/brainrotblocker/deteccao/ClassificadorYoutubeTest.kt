@@ -88,10 +88,7 @@ class ClassificadorYoutubeTest {
         val arquivos = File("src/androidHostTest/resources/fixtures/youtube/21.18.164")
             .listFiles { f -> f.extension == "xml" }
         assertTrue(!arquivos.isNullOrEmpty())
-        val dica = Regex("""hint=("[^"]+"|'[^']+')""")
-        fun limpa(no: NoTela): Boolean = no.texto == null && no.descricao == null && no.filhos.all(::limpa)
-        val sujas = arquivos.filter { !limpa(lerFixture(it.nameWithoutExtension)) || dica in it.readText() }
-        assertEquals(emptyList(), sujas.map { it.name }.sorted())
+        assertEquals(emptyList(), arvoreLimpa("youtube/21.18.164", arquivos))
     }
 
     @Test

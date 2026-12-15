@@ -18,6 +18,16 @@ fun ids(no: NoTela): Set<String> = setOfNotNull(no.viewId) + no.filhos.flatMap(:
 fun selecionados(no: NoTela): Set<String> =
     setOfNotNull(no.viewId.takeIf { no.selecionado }) + no.filhos.flatMap(::selecionados)
 
+/** RN-14: devolve os nomes de fixtures XML que ainda contêm texto, descrição ou hint. */
+fun arvoreLimpa(pasta: String, arquivos: Array<File>?): List<String> {
+    val dica = Regex("""hint=("[^"]+"|'[^']+')""")
+    fun limpa(no: NoTela): Boolean = no.texto == null && no.descricao == null && no.filhos.all(::limpa)
+    return arquivos.orEmpty()
+        .filter { !limpa(lerFixture(it.nameWithoutExtension, pasta)) || dica in it.readText() }
+        .map { it.name }
+        .sorted()
+}
+
 private fun Element.nos(): List<Element> =
     (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }.filter { it.tagName == "node" }
 

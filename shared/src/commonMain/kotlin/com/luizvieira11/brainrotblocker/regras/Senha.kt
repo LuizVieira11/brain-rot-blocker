@@ -86,7 +86,7 @@ fun sessaoLiberada(liberadoAteTma: Long?, tma: Long): Boolean = liberadoAteTma !
 enum class Operacao(val exigeSenha: Boolean) {
     SALVAR_BLOQUEIO(true), DESLIGAR_ADMIN(true), SENHA(true), HISTORICO(true), PAUSAS(true),
     SITES(true), DESLIGAR_VPN(true), REMOVER_SITE(true),
-    PAUSAR(false), RETOMAR(false), CANCELAR_ESPERA(false), DESBLOQUEAR_QUEBRADO(false), LIGAR_ADMIN(false), RELIGAR_VPN(false),
+    PAUSAR(false), RETOMAR(false), CANCELAR_ESPERA(false), DESBLOQUEAR_QUEBRADO(false), LIGAR_ADMIN(false),
 }
 
 /** RN-42: trocar ou remover a senha não aproveita a sessão liberada. */

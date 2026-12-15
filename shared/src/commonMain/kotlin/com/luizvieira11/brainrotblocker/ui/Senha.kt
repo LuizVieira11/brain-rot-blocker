@@ -62,22 +62,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Muda a cada segundo com a tela à frente, para as contagens andarem. */
-@Composable
-internal fun cadaSegundo(): Int {
-    var volta by remember { mutableIntStateOf(0) }
-    val dono = LocalLifecycleOwner.current
-    LaunchedEffect(dono) {
-        dono.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                volta++
-                delay(1000)
-            }
-        }
-    }
-    return volta
-}
-
 /** DESIGN 4.9. Fora do autofill: `None` impede a sessão ao focar; a `MainActivity` tira a estrutura. */
 @Composable
 private fun CampoDeSenha(
@@ -243,7 +227,6 @@ fun PedirSenha(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         IconeGrande(Res.drawable.ic_lock)
         Text(stringResource(Res.string.digite_senha), style = MaterialTheme.typography.headlineMedium)
         val motivo = when (estado.pendente) {
-            Operacao.PAUSAR -> stringResource(Res.string.para_pausar, estado.minutosPausa)
             Operacao.SALVAR_BLOQUEIO -> stringResource(Res.string.para_salvar)
             Operacao.DESLIGAR_ADMIN -> stringResource(Res.string.para_desligar_admin)
             Operacao.SENHA -> stringResource(Res.string.para_senha)

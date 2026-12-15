@@ -18,7 +18,7 @@ class SistemaAndroidTest {
     fun dnsPrivado_RN52_comActiveNetworkNulo_leDoCallbackDaRedePadrao() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).get()
         val sistema = SistemaAndroid(activity) {}
-        // Simula o app sem a permissão INTERNET: no Android recente `activeNetwork` vem nulo.
+        // Simula o cenário em que `activeNetwork` vem nulo no Android recente.
         listOf(activity, activity.applicationContext).forEach {
             val redes = it.getSystemService(ConnectivityManager::class.java)
             shadowOf(redes).setDefaultNetworkActive(false)

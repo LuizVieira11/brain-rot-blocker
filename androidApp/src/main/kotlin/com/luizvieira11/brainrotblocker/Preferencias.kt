@@ -43,14 +43,9 @@ internal class Preferencias(context: Context) {
     private val historico = context.getSharedPreferences("historico", Context.MODE_PRIVATE)
     private val sites = context.getSharedPreferences("sites", Context.MODE_PRIVATE)
 
-    fun lerSites(): EstadoSites =
-        estadoSitesDeMapa(sites.all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap())
+    fun lerSites(): EstadoSites = estadoSitesDeMapa(sites.strings())
 
-    fun salvarSites(estado: EstadoSites) {
-        val edicao = sites.edit().clear()
-        estado.paraMapa().forEach { (chave, valor) -> edicao.putString(chave, valor) }
-        edicao.apply()
-    }
+    fun salvarSites(estado: EstadoSites) = sites.gravarStrings(estado.paraMapa())
 
     fun ouvirSites(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
         sites.registerOnSharedPreferenceChangeListener(ouvinte)
@@ -59,14 +54,9 @@ internal class Preferencias(context: Context) {
         sites.unregisterOnSharedPreferenceChangeListener(ouvinte)
 
     /** Como gravado: a remoção pelo "esqueci" (RN-44) é conferida por quem lê. */
-    fun lerSenha(): EstadoSenha =
-        estadoSenhaDeMapa(senha.all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap())
+    fun lerSenha(): EstadoSenha = estadoSenhaDeMapa(senha.strings())
 
-    fun salvarSenha(estado: EstadoSenha) {
-        val edicao = senha.edit().clear()
-        estado.paraMapa().forEach { (chave, valor) -> edicao.putString(chave, valor) }
-        edicao.apply()
-    }
+    fun salvarSenha(estado: EstadoSenha) = senha.gravarStrings(estado.paraMapa())
 
     fun ouvirSenha(ouvinte: SharedPreferences.OnSharedPreferenceChangeListener) =
         senha.registerOnSharedPreferenceChangeListener(ouvinte)
@@ -83,23 +73,14 @@ internal class Preferencias(context: Context) {
     }
 
     /** Nulo: o primeiro uso ainda não foi concluído. */
-    fun lerConfig(): ConfigBloqueio? =
-        configDeMapa(config.all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap())
+    fun lerConfig(): ConfigBloqueio? = configDeMapa(config.strings())
 
     /** Sem `clear`: o arquivo guarda também o tema. */
-    fun salvarConfig(nova: ConfigBloqueio) {
-        val edicao = config.edit()
-        nova.paraMapa().forEach { (chave, valor) -> edicao.putString(chave, valor) }
-        edicao.apply()
-    }
+    fun salvarConfig(nova: ConfigBloqueio) = config.gravarStrings(nova.paraMapa(), limpar = false)
 
     fun lerTema(): Tema = temaDeMapa(listOfNotNull(config.getString("tema", null)?.let { "tema" to it }).toMap())
 
-    fun salvarTema(tema: Tema) {
-        val edicao = config.edit()
-        temaParaMapa(tema).forEach { (chave, valor) -> edicao.putString(chave, valor) }
-        edicao.apply()
-    }
+    fun salvarTema(tema: Tema) = config.gravarStrings(temaParaMapa(tema), limpar = false)
 
     var pediuNotificacoes: Boolean
         get() = config.getBoolean("pediuNotificacoes", false)
@@ -130,6 +111,15 @@ internal class Preferencias(context: Context) {
     fun lerSaude(): Map<AppAlvo, Saude> = saudeDeMapa(saude.longs())
 
     fun salvarSaude(estado: Map<AppAlvo, Saude>) = saude.gravar(saudeParaMapa(estado))
+
+    private fun SharedPreferences.strings(): Map<String, String> =
+        all.mapNotNull { (chave, valor) -> (valor as? String)?.let { chave to it } }.toMap()
+
+    private fun SharedPreferences.gravarStrings(mapa: Map<String, String>, limpar: Boolean = true) {
+        val edicao = edit().apply { if (limpar) clear() }
+        mapa.forEach { (chave, valor) -> edicao.putString(chave, valor) }
+        edicao.apply()
+    }
 
     private fun SharedPreferences.longs(): Map<String, Long> =
         all.mapNotNull { (chave, valor) -> (valor as? Long)?.let { chave to it } }.toMap()

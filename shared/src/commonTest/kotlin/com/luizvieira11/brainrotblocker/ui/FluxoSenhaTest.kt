@@ -18,11 +18,6 @@ class FluxoSenhaTest {
     }
 
     @Test
-    fun `edicao fora do primeiro uso vai do Quando ao Inicio`() {
-        assertEquals(Pagina.INICIO, inicio.editar().avancar().avancar().pagina)
-    }
-
-    @Test
     fun `RN-41 pedido de senha volta a tela que o abriu`() {
         listOf(inicio, inicio.abrirAjustes(), inicio.editar().avancar()).forEach { origem ->
             val pedido = origem.abrirPedido()

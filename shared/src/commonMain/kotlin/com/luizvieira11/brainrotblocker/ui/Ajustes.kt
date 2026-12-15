@@ -43,6 +43,7 @@ import com.luizvieira11.brainrotblocker.regras.Operacao
 import com.luizvieira11.brainrotblocker.regras.pausasDesligadas
 import com.luizvieira11.brainrotblocker.regras.Tema
 import com.luizvieira11.brainrotblocker.regras.temSenha
+import com.luizvieira11.brainrotblocker.sites.dnsEstritoConflitaComVpn
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -155,12 +156,14 @@ private fun Protecao(sistema: Sistema, estado: EstadoApp) {
     var editandoPausas by rememberSaveable { mutableStateOf(false) }
     val sites = remember(tique) {
         sistema.lerConfig()?.let { config ->
+            val vpnAtiva = sistema.vpnAtiva()
             val problema = problemaSites(
                 config.metodoSites,
                 dnsAtual(sistema, config),
                 sistema.lerSites(),
                 false,
-                sistema.vpnAtiva(),
+                vpnAtiva,
+                conflitoDns = vpnAtiva && dnsEstritoConflitaComVpn(sistema.dnsPrivado()),
             )
             config.metodoSites to (problema != null)
         }

@@ -1,23 +1,15 @@
-# Etapa 11 — onde parou (2026-12-15)
+# Etapa 11 + `/untangle-codebase` — onde parou (2026-12-15)
 
-Implementada, revisada (`APROVADO COM TESTE MANUAL PENDENTE`, 458 testes verdes, Graphify atualizado) e validada no emulador (`emulator-5554`, API 37). Aguarda apenas teste físico no Motorola (`testes/roteiro-motorola.md`, seção G) e commit quando o usuário pedir.
+Etapa 11 (7 ajustes + pausa permitida sem senha) commitada em `b77746b`. Em seguida foi executado o refactor `/untangle-codebase` (D1–D7), aprovado pelo `reviewer` (`APROVADO COM TESTE MANUAL PENDENTE`, **450 testes verdes**, Graphify atualizado) e validado no emulador (`emulator-5554`, API 37). Aguarda apenas teste físico no Motorola (`testes/roteiro-motorola.md`, seção G) e commit do refactor quando o usuário pedir.
 
-## O que foi entregue (7 ajustes aprovados + pausa dentro da cota sem senha)
-1. **Setup sequencial da VPN (`TelaVpn`):** quando desligada, exibe cartão `warningContainer` + apenas `Ligar VPN`; opções seguintes aparecem só após ligar.
-2. **Tabela de pausas (`FolhaPausa`):** 3 linhas selecionáveis em `Grupo` (`5 min`, `15 min`, `30 min`) com `RadioButton` e saldo em algarismos tabulares à direita (empilha em `fontScale > 1.3f`).
-3. **Aviso de 1 min restante (Pausa `RN-27` e Limite `RN-24`):** mensagem em tela + notificação única (`IMPORTANCE_DEFAULT`).
-4. **Modo claro menos branco (`Tema.kt`):** neutros ajustados (`#F2F4F9`, `#E4E8F2`...) em conformidade WCAG AA.
-5. **Notificação de administrador desativado (`AdminReceiver.onDisabled`):** notifica no sistema além do Histórico (`RN-45`).
-6. **DNS Privado verificado obrigatório + cooldown/timeout de 1 min (`GuiaDns`, `RN-52`, `RN-53`, `RN-58`):** `Continuar` só habilita e só grava `DNS_PRIVADO` após `VERIFICADO`; notificações de sites com `timeoutAfter = 60_000` e cooldown de 1 min (inclusive ao bloquear navegador pela `RN-58`).
-7. **VPN local + DNS Privado estrito (`RN-56`, `RN-58`, `RN-63`):** aviso no Início e `TelaVpn` (contorno + lentidão), `RN-58` bloqueia navegadores com senha e libera ao voltar para Automático ou Desligado.
-8. **Pausa dentro da cota sem senha (`RN-27`, `RN-41`):** `Operacao.PAUSAR(false)` — pausar dentro das pausas permitidas não pede senha; aumentar a cota ou ligar "Sem limite" nos Ajustes continua pedindo.
+## Resumo do `/untangle-codebase` (D1–D7)
+- **Código morto removido:** template KMP (`Greeting*`, `Platform*`, `SharedCommonTest`, `SharedLogicAndroidHostTest`), resquícios pós-`PAUSAR(false)` (`pausaLiberada`, `minutosPausa`, `para_pausar`), `Operacao.RELIGAR_VPN`, parâmetro `antes` de `vpnDesligadaPeloApp()`, `carregando` de `RodapeAcao` e `app != AppAlvo.TIKTOK` redundante em `Saude.kt`.
+- **Unificações estruturais:** `observarFiltro` em `sites/Sites.kt`, `INTERVALO_AVISO_MS` compartilhado com `Notificacoes.kt`, `u16` em `DnsPacote.kt`/`IpUdpPacote.kt`, `MAX_FAIXAS = 10`, `ESCALA_FONTE_EMPILHAR = 1.3f`, `cadaSegundo(intervaloMs)` e `TelaDivulgacao(...)` em `Componentes.kt`, constantes ARGB `INVERSE_*` em `Tema.kt`, `registrarQuedaVpn` compartilhada (`DnsVpnService` + `BootReceiver`, removendo `concluirEsqueci` redundante), `aplicarMudancaSites` e `registrarReceiver` em `BloqueioAccessibilityService.kt`, `strings()`/`gravarStrings()` em `Preferencias.kt`, `gerenteComCanal`/`notificacaoBase` em `Notificacoes.kt`, `offsetFusoMinLocal`/`versaoDoPacote` em `SistemaAndroid.kt`.
+- **5 defeitos sutis corrigidos:** `conflitoDns` em `Ajustes.kt`, `estado.voltar()` limpando `dnsEmConfiguracao` no Voltar do sistema em `App.kt`, `firstOrNull()?.dias` em `QuandoBloquear.kt`, `Fluxo.voltarParaSites()` em `Sites.kt`, e singular `pausa_resta_uma` (`"Resta 1 hoje"` / `"1 left today"`).
+- **Testes (por último):** criados helpers `RecursosTeste.lerStringsXml` e `Fixtures.arvoreLimpa`, removidos testes de template/duplicados/tautológicos (`459 → 450` testes preservando 100% da cobertura de `RN-01`..`RN-63`), removida reflexão em `aoMudarDns` via `RedeDeTeste.entregarDnsPrivado(context, null)` e tornada determinística a asserção de `BootReceiver` em `DnsVpnServiceTest`.
 
 ## Validado no emulador (API 37)
-- Modo claro em Início e Sites (separação visual clara entre `#F2F4F9` e `#E4E8F2`).
-- `FolhaPausa` em tabela de 3 linhas no modo 100% e empilhada em `font_scale 2.0` sem cortes.
-- `GuiaDns` com botão `Continue` desabilitado (`enabled=false`) antes de `Verify`, preservando configuração ao voltar.
-- `TelaVpn` sequencial quando desligada (cartão de aviso + apenas `Turn on VPN`).
-- `logcat` sem crashes (`AndroidRuntime:E` vazio).
+- Instalação sobre dados existentes sem limpar `SharedPreferences` (`2 items blocked · sites protected by VPN`), abertura da `FolhaPausa`, `GuiaDns` com botão Voltar do sistema e `logcat` sem erros (`AndroidRuntime:E` vazio).
 
 ## Próximo passo
-1. Usuário: `testes/roteiro-motorola.md`, seção **G**.
+1. Usuário: `testes/roteiro-motorola.md`, seção **G** (e avisar quando quiser commitar o refactor).

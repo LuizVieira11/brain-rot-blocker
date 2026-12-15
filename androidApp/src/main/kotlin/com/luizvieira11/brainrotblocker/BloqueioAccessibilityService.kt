@@ -84,9 +84,11 @@ import com.luizvieira11.brainrotblocker.regras.vigente
 import com.luizvieira11.brainrotblocker.regras.MetodoSites
 import com.luizvieira11.brainrotblocker.regras.acaoNavegador
 import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
+import com.luizvieira11.brainrotblocker.regras.TextoNotificacao
 import com.luizvieira11.brainrotblocker.regras.textoSitesDesligado
 import com.luizvieira11.brainrotblocker.regras.textoVpnConflitoDns
 import com.luizvieira11.brainrotblocker.regras.textoVpnDerrubada
+import com.luizvieira11.brainrotblocker.sites.EstadoSites
 import com.luizvieira11.brainrotblocker.sites.LeituraDns
 import com.luizvieira11.brainrotblocker.sites.dnsEstritoConflitaComVpn
 import com.luizvieira11.brainrotblocker.sites.estadoDnsPrivado
@@ -96,6 +98,10 @@ import com.luizvieira11.brainrotblocker.sites.observarDns
 import com.luizvieira11.brainrotblocker.sites.observarVpn
 import com.luizvieira11.brainrotblocker.sites.podeNotificarSites
 import com.luizvieira11.brainrotblocker.sites.provedor
+import com.luizvieira11.brainrotblocker.ui.INVERSE_ON_SURFACE_CLARO_ARGB
+import com.luizvieira11.brainrotblocker.ui.INVERSE_ON_SURFACE_ESCURO_ARGB
+import com.luizvieira11.brainrotblocker.ui.INVERSE_SURFACE_CLARO_ARGB
+import com.luizvieira11.brainrotblocker.ui.INVERSE_SURFACE_ESCURO_ARGB
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -103,7 +109,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import java.io.File
 import java.io.IOException
-import java.util.TimeZone
 
 /** Casca do Android: as regras moram em `:shared`. Nada de pacote ou conteúdo em log (RN-14). */
 class BloqueioAccessibilityService : AccessibilityService() {
@@ -231,26 +236,22 @@ class BloqueioAccessibilityService : AccessibilityService() {
         atualizarRelogio()
         preferencias.salvar(tempo)
 
-        val filtro = IntentFilter(Intent.ACTION_TIME_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(relogio, filtro, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(relogio, filtro)
-        }
+        registrarReceiver(
+            relogio,
+            IntentFilter(Intent.ACTION_TIME_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) },
+        )
         ouvindoRelogio = true
 
         preferencias.ouvirSites(aoMudarSites)
         preferencias.ouvirTempo(aoMudarTempo)
         // RN-59: CHANGED cobre o pacote reativado.
-        val instalados = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
-            addAction(Intent.ACTION_PACKAGE_CHANGED)
-            addDataScheme("package")
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(instalacao, instalados, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(instalacao, instalados)
-        }
+        registrarReceiver(
+            instalacao,
+            IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addDataScheme("package")
+            },
+        )
         ouvindoInstalacao = true
         redes.registerDefaultNetworkCallback(rede, handler)
         ouvindoRede = true
@@ -298,6 +299,14 @@ class BloqueioAccessibilityService : AccessibilityService() {
         packageName,
     )
 
+    private fun registrarReceiver(receiver: BroadcastReceiver, filtro: IntentFilter) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filtro, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filtro)
+        }
+    }
+
     /** RN-53 e RN-56: avisa e registra; o app não reverte o DNS. */
     private fun aoMudarDns(leitura: LeituraDns) {
         ultimaLeitura = leitura
@@ -307,38 +316,32 @@ class BloqueioAccessibilityService : AccessibilityService() {
         when (atual.metodoSites) {
             MetodoSites.NENHUM -> return
             MetodoSites.DNS_PRIVADO -> {
-                atualizarRelogio()
                 val dns = estadoDnsPrivado(leitura.ativo, leitura.nome, provedor(atual.provedorId).hostname, leitura.temRede)
-                val antes = preferencias.lerSites()
-                val (depois, avisa) = observarDns(antes, dns, tempo.tma)
-                if (depois == antes) return
-                val senha = temSenha(preferencias.lerSenha(), tempo.tma)
-                preferencias.salvarSites(depois)
-                eventosSites(antes, depois, senha, atual.metodoSites).forEach { preferencias.registrar(it) }
-                if (avisa) {
-                    val bloqueados = navegadoresBloqueados(senha, atual.metodoSites, depois)
-                    escopo.launch {
-                        notificarSites(this@BloqueioAccessibilityService, textoSitesDesligado(bloqueados))
-                    }
-                }
+                aplicarMudancaSites(atual.metodoSites, { antes, tma -> observarDns(antes, dns, tma) }, ::textoSitesDesligado)
             }
             MetodoSites.VPN_LOCAL -> {
                 if (!vpnAtiva()) return
-                atualizarRelogio()
                 val conflito = dnsEstritoConflitaComVpn(leitura)
-                val antes = preferencias.lerSites()
-                val (depois, avisa) = observarVpn(antes, ativa = !conflito, tma = tempo.tma)
-                if (depois == antes) return
-                val senha = temSenha(preferencias.lerSenha(), tempo.tma)
-                preferencias.salvarSites(depois)
-                eventosSites(antes, depois, senha, atual.metodoSites).forEach { preferencias.registrar(it) }
-                if (avisa) {
-                    val bloqueados = navegadoresBloqueados(senha, atual.metodoSites, depois)
-                    escopo.launch {
-                        notificarSites(this@BloqueioAccessibilityService, textoVpnConflitoDns(bloqueados))
-                    }
-                }
+                aplicarMudancaSites(atual.metodoSites, { antes, tma -> observarVpn(antes, !conflito, tma) }, ::textoVpnConflitoDns)
             }
+        }
+    }
+
+    private fun aplicarMudancaSites(
+        metodo: MetodoSites,
+        atualizar: (EstadoSites, Long) -> Pair<EstadoSites, Boolean>,
+        texto: suspend (Boolean) -> TextoNotificacao,
+    ) {
+        atualizarRelogio()
+        val antes = preferencias.lerSites()
+        val (depois, avisa) = atualizar(antes, tempo.tma)
+        if (depois == antes) return
+        val senha = temSenha(preferencias.lerSenha(), tempo.tma)
+        preferencias.salvarSites(depois)
+        eventosSites(antes, depois, senha, metodo).forEach { preferencias.registrar(it) }
+        if (avisa) {
+            val bloqueados = navegadoresBloqueados(senha, metodo, depois)
+            escopo.launch { notificarSites(this@BloqueioAccessibilityService, texto(bloqueados)) }
         }
     }
 
@@ -349,7 +352,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
 
     private fun baseParede(): Long = System.currentTimeMillis() - SystemClock.elapsedRealtime()
 
-    private fun offsetFusoMin(epochMs: Long): Int = TimeZone.getDefault().getOffset(epochMs) / 60_000
+    private fun offsetFusoMin(epochMs: Long): Int = offsetFusoMinLocal(epochMs)
 
     private fun telaLigada(): Boolean = getSystemService(PowerManager::class.java).isInteractive
 
@@ -650,11 +653,7 @@ class BloqueioAccessibilityService : AccessibilityService() {
         return agindo
     }
 
-    private fun versao(pacote: String): Long? = try {
-        packageManager.getPackageInfo(pacote, 0).longVersionCode
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
-    }
+    private fun versao(pacote: String): Long? = versaoDoPacote(packageManager, pacote)
 
     /** Sem tela provada em primeiro plano, o intervalo não conta para o limite nem para a detecção. */
     private fun esquecerVisita() {
@@ -697,8 +696,8 @@ class BloqueioAccessibilityService : AccessibilityService() {
         val noturno = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
         // DESIGN 2: inverseSurface e inverseOnSurface.
-        val fundo = if (noturno) 0xFFE3E5EE.toInt() else 0xFF2A2E3A.toInt()
-        val corTexto = if (noturno) 0xFF2A2E3A.toInt() else 0xFFEEF0F7.toInt()
+        val fundo = if (noturno) INVERSE_SURFACE_ESCURO_ARGB else INVERSE_SURFACE_CLARO_ARGB
+        val corTexto = if (noturno) INVERSE_ON_SURFACE_ESCURO_ARGB else INVERSE_ON_SURFACE_CLARO_ARGB
 
         val view = TextView(this).apply {
             text = texto

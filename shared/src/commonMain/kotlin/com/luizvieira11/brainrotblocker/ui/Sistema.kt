@@ -78,7 +78,7 @@ interface Sistema {
     fun lerSites(): EstadoSites
     fun salvarSites(sites: EstadoSites)
 
-    /** VPN local de DNS (Etapa 10). */
+    /** VPN local de DNS. */
     fun vpnAtiva(): Boolean
     fun outraVpnAtiva(): Boolean
     fun ligarVpn(aoResultado: (Boolean) -> Unit)

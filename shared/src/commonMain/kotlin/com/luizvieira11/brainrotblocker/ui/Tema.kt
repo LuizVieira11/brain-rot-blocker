@@ -31,6 +31,11 @@ import com.luizvieira11.brainrotblocker.regras.Tema
 import org.jetbrains.compose.resources.Font
 
 // DESIGN 2.1. Sem cor dinâmica.
+const val INVERSE_SURFACE_CLARO_ARGB = 0xFF2A2E3A.toInt()
+const val INVERSE_ON_SURFACE_CLARO_ARGB = 0xFFEEF0F7.toInt()
+const val INVERSE_SURFACE_ESCURO_ARGB = 0xFFE3E5EE.toInt()
+const val INVERSE_ON_SURFACE_ESCURO_ARGB = 0xFF2A2E3A.toInt()
+
 private val claro = lightColorScheme(
     primary = Color(0xFF1F4FD1),
     onPrimary = Color(0xFFFFFFFF),
@@ -65,8 +70,8 @@ private val claro = lightColorScheme(
     surfaceTint = Color(0xFF1F4FD1),
     outline = Color(0xFF676E82),
     outlineVariant = Color(0xFFB5BCCE),
-    inverseSurface = Color(0xFF2A2E3A),
-    inverseOnSurface = Color(0xFFEEF0F7),
+    inverseSurface = Color(INVERSE_SURFACE_CLARO_ARGB),
+    inverseOnSurface = Color(INVERSE_ON_SURFACE_CLARO_ARGB),
     scrim = Color(0xFF000000),
 )
 
@@ -104,8 +109,8 @@ private val escuro = darkColorScheme(
     surfaceTint = Color(0xFFA9BDFF),
     outline = Color(0xFF8C92A4),
     outlineVariant = Color(0xFF444A5A),
-    inverseSurface = Color(0xFFE3E5EE),
-    inverseOnSurface = Color(0xFF2A2E3A),
+    inverseSurface = Color(INVERSE_SURFACE_ESCURO_ARGB),
+    inverseOnSurface = Color(INVERSE_ON_SURFACE_ESCURO_ARGB),
     scrim = Color(0xFF000000),
 )
 

@@ -179,7 +179,6 @@
     <string name="ocultar_senha">Ocultar senha</string>
     <string name="senha_definida">Senha definida</string>
     <string name="digite_senha">Digite a senha de controle</string>
-    <string name="para_pausar">Para pausar a proteção por %1$d min.</string>
     <string name="para_salvar">Para salvar as mudanças no bloqueio.</string>
     <string name="para_desligar_admin">Para deixar de dificultar a desinstalação.</string>
     <string name="para_senha">Para trocar ou remover a senha.</string>
@@ -315,4 +314,5 @@
     <string name="vpn_conflito_dns_inicio_texto">O DNS privado estrito está ativo e pode contornar o filtro e deixar a navegação mais lenta. Coloque o DNS privado em Automático ou Desligado.</string>
     <string name="vpn_passo_ligar_texto">Ligue a VPN local abaixo para concluir a configuração e liberar a lista pessoal.</string>
     <string name="pausa_restam_qtd">Restam %1$d hoje</string>
+    <string name="pausa_resta_uma">Resta 1 hoje</string>
 </resources>

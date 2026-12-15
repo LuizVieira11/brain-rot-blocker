@@ -15,6 +15,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,17 +82,14 @@ class DnsVpnServiceTest {
             ConfigBloqueio(setOf(Recurso.YT_SHORTS), metodoSites = MetodoSites.VPN_LOCAL),
         )
         preferencias.salvarSites(EstadoSites(jaFuncionou = true, desligadoPorFora = false))
-        // Em Robolectric sem ShadowVpnService preparado, VpnService.prepare(app) retorna Intent != null
-        val semPermissao = VpnService.prepare(app) != null
+        assertNotNull(VpnService.prepare(app))
 
         val receiver = BootReceiver()
         receiver.onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         assertTrue(preferencias.tempoAtual().tma >= 0)
-        if (semPermissao) {
-            assertTrue(preferencias.lerSites().desligadoPorFora)
-            assertTrue(TipoEvento.VPN_DERRUBADA in preferencias.lerHistorico().map { it.tipo })
-        }
+        assertTrue(preferencias.lerSites().desligadoPorFora)
+        assertTrue(TipoEvento.VPN_DERRUBADA in preferencias.lerHistorico().map { it.tipo })
     }
 
     @Test

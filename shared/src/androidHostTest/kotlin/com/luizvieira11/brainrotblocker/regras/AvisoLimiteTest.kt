@@ -1,6 +1,5 @@
 package com.luizvieira11.brainrotblocker.regras
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,8 +49,5 @@ class AvisoLimiteTest {
         assertEquals("1 minute left of today's limit", texto("values"))
     }
 
-    private fun texto(pasta: String): String? {
-        val xml = File("src/commonMain/composeResources/$pasta/strings.xml").readText(Charsets.UTF_8)
-        return Regex("<string name=\"aviso_um_minuto\">(.*?)</string>").find(xml)?.groupValues?.get(1)
-    }
+    private fun texto(pasta: String): String? = lerStringsXml(pasta)["aviso_um_minuto"]
 }

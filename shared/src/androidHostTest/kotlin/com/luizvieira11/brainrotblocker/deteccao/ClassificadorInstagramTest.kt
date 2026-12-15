@@ -32,6 +32,7 @@ class ClassificadorInstagramTest {
         listOf("visualizador-explorar", "visualizador-feed").forEach {
             val raiz = ler(it)
             assertEquals(Tela.IG_REELS_VISUALIZADOR, classificar(raiz), it)
+            assertEquals(Acao.Nenhuma, acaoNa(it), it)
             assertEquals(
                 Acao.Voltar(Recurso.IG_REELS),
                 decidir(setOf(Recurso.IG_REELS), raiz.pacote, classificar(raiz), videoTrocado = true),
@@ -72,21 +73,6 @@ class ClassificadorInstagramTest {
     }
 
     @Test
-    fun `RN-08 feed com Reel tocando segue liberado`() {
-        assertEquals(Acao.Nenhuma, acaoNa("feed-reel"))
-    }
-
-    @Test
-    fun `RN-08 visualizador vindo do Explorar segue liberado (RN-09 e Etapa 4)`() {
-        assertEquals(Acao.Nenhuma, acaoNa("visualizador-explorar"))
-    }
-
-    @Test
-    fun `RN-08 visualizador vindo do feed segue liberado (RN-09 e Etapa 4)`() {
-        assertEquals(Acao.Nenhuma, acaoNa("visualizador-feed"))
-    }
-
-    @Test
     fun `RN-08 feed Direct perfil stories explorar e busca seguem liberados`() {
         listOf("feed-reel", "direct", "perfil", "stories", "explorar", "busca").forEach {
             assertEquals(Acao.Nenhuma, acaoNa(it), it)
@@ -118,9 +104,6 @@ class ClassificadorInstagramTest {
     fun `RN-14 fixtures do Instagram nao tem texto nem descricao`() {
         val arquivos = File("src/androidHostTest/resources/fixtures/$PASTA").listFiles { f -> f.extension == "xml" }
         assertEquals(fixtures.sorted(), arquivos.orEmpty().map { it.nameWithoutExtension }.sorted())
-        val dica = Regex("""hint=("[^"]+"|'[^']+')""")
-        fun limpa(no: NoTela): Boolean = no.texto == null && no.descricao == null && no.filhos.all(::limpa)
-        val sujas = arquivos.orEmpty().filter { !limpa(ler(it.nameWithoutExtension)) || dica in it.readText() }
-        assertEquals(emptyList(), sujas.map { it.name }.sorted())
+        assertEquals(emptyList(), arvoreLimpa(PASTA, arquivos))
     }
 }

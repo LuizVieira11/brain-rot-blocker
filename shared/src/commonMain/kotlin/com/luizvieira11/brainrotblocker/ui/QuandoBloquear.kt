@@ -47,6 +47,7 @@ import com.luizvieira11.brainrotblocker.regras.ConfigBloqueio
 import com.luizvieira11.brainrotblocker.regras.DiaSemana
 import com.luizvieira11.brainrotblocker.regras.Faixa
 import com.luizvieira11.brainrotblocker.regras.MINUTO_MS
+import com.luizvieira11.brainrotblocker.regras.MAX_FAIXAS
 import com.luizvieira11.brainrotblocker.regras.Modo
 import com.luizvieira11.brainrotblocker.regras.ajustarLimite
 import com.luizvieira11.brainrotblocker.regras.arredondarMinuto
@@ -137,7 +138,7 @@ private fun Erro(texto: StringResource) {
 /** DESIGN 4.7: os dias valem para todos os horários. */
 @Composable
 private fun Horarios(h24: Boolean, config: ConfigBloqueio, aoMudar: (ConfigBloqueio) -> Unit) {
-    val dias = config.faixas.first().dias
+    val dias = config.faixas.firstOrNull()?.dias ?: DiaSemana.entries.toSet()
     // Índice da faixa e se é o início.
     var editando by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     fun trocar(indice: Int, faixa: Faixa) =
@@ -169,8 +170,8 @@ private fun Horarios(h24: Boolean, config: ConfigBloqueio, aoMudar: (ConfigBloqu
             }
         }
     }
-    if (config.faixas.size < 10) {
-        TextButton(onClick = { aoMudar(config.copy(faixas = config.faixas + Faixa(8 * 60, 22 * 60, dias))) }) {
+    if (config.faixas.size < MAX_FAIXAS) {
+        TextButton(onClick = { aoMudar(config.copy(faixas = config.faixas + FAIXA_PADRAO.copy(dias = dias))) }) {
             Icon(painterResource(Res.drawable.ic_add), null)
             Text(stringResource(Res.string.adicionar_horario), Modifier.padding(start = 8.dp))
         }

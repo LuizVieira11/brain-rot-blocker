@@ -1,6 +1,5 @@
 package com.luizvieira11.brainrotblocker.regras
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -8,10 +7,7 @@ import kotlin.test.assertEquals
 class SitesTextosTest {
 
     private fun confere(pasta: String, esperado: Map<String, String>) {
-        val xml = File("src/commonMain/composeResources/$pasta/strings.xml").readText(Charsets.UTF_8)
-        val textos = Regex("<string name=\"([^\"]+)\">(.*?)</string>")
-            .findAll(xml)
-            .associate { it.groupValues[1] to it.groupValues[2] }
+        val textos = lerStringsXml(pasta)
         esperado.forEach { (chave, texto) -> assertEquals(texto, textos[chave], "$pasta $chave") }
     }
 

@@ -1,7 +1,7 @@
 # Memória do projeto — BrainRotBlocker
 
 ## Estado atual (2026-12-15)
-- Etapas 0 a 10 feitas, aprovadas no Motorola e commitadas (`6ca7763`, Etapa 10 com 447 testes). Etapa 11 (Rodada 1 — 7 ajustes pós-Motorola + pausa dentro da cota sem senha) implementada e validada no gate oficial (**458 testes**); falta teste físico no Motorola (`testes/roteiro-motorola.md`, seção G) e commit quando o usuário pedir.
+- Etapas 0 a 11 commitadas (`b77746b`, Etapa 11 com pausa livre de senha e 459 testes). Refactor completo (`/untangle-codebase`, D1–D7) implementado, revisado e aprovado pelo `reviewer` (**450 testes verdes**, 0 falhas/erros/ignorados, Graphify atualizado: `2201 nodes, 5638 edges, 126 communities`) e validado no emulador API 37 (sem limpar `SharedPreferences`). Aguarda teste físico no Motorola (`testes/roteiro-motorola.md`, seção G) e commit do refactor quando o usuário pedir.
 - Só sobraram as chaves de debug `exportar_arvore` e `simular_quebra`; o resto é pelas telas.
 
 ## Arquivos

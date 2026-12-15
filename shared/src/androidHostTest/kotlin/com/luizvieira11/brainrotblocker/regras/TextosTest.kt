@@ -13,11 +13,9 @@ class TextosTest {
     private val android = "../androidApp/src/main/res"
 
     private fun textos(pasta: String): Map<String, String> {
-        val arquivo = File("$pasta/strings.xml")
-        if (!arquivo.exists()) return emptyMap()
-        return Regex("<string name=\"([^\"]+)\">(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
-            .findAll(arquivo.readText(Charsets.UTF_8))
-            .associate { it.groupValues[1] to it.groupValues[2] }
+        val base = pasta.substringBeforeLast('/')
+        val sub = pasta.substringAfterLast('/')
+        return lerStringsXml(sub, base)
     }
 
     @Test

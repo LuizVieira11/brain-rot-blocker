@@ -107,7 +107,7 @@ fun configDeMapa(mapa: Map<String, String>): ConfigBloqueio? {
     return padrao.copy(
         modoExplorar = ModoExplorar.entries.find { it.name == mapa["modoExplorar"] } ?: padrao.modoExplorar,
         modo = Modo.entries.find { it.name == mapa["modo"] } ?: padrao.modo,
-        faixas = mapa["faixas"].orEmpty().split(";").mapNotNull(::faixaDeTexto).take(10),
+        faixas = mapa["faixas"].orEmpty().split(";").mapNotNull(::faixaDeTexto).take(MAX_FAIXAS),
         limiteMin = mapa["limiteMin"]?.toIntOrNull()?.takeIf { limiteValido(it, padrao.diasLimite) }
             ?: padrao.limiteMin,
         diasLimite = mapa["diasLimite"]?.let { nomes<DiaSemana>(it) } ?: padrao.diasLimite,

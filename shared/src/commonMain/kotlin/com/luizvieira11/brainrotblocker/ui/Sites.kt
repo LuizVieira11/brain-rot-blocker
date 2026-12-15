@@ -79,7 +79,7 @@ private fun nomeDoProvedor(id: String): Pair<StringResource, StringResource> = w
     else -> Res.string.prov_cleanbrowsing_adult_nome to Res.string.prov_cleanbrowsing_adult
 }
 
-/** DESIGN 5.6: a escolha do método. A VPN entra na Etapa 10. */
+/** DESIGN 5.6: a escolha do método. */
 @Composable
 fun Sites(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
     val salva = remember { sistema.lerConfig() ?: ConfigBloqueio(emptySet()) }
@@ -265,77 +265,38 @@ fun GuiaDns(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
 /** DESIGN 5.6: divulgação da VPN local no mesmo formato da O3. */
 @Composable
 fun DivulgacaoVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
-    val rolagem = rememberScrollState()
-    var leu by remember { mutableStateOf(false) }
     var recusadaSistema by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(rolagem.value, rolagem.maxValue) {
-        if (rolagem.maxValue != Int.MAX_VALUE && rolagem.value >= rolagem.maxValue) leu = true
-    }
-    Scaffold(
-        topBar = { BarraSuperior(stringResource(Res.string.vpn_titulo), aoVoltar) },
-        bottomBar = {
-            val recusar: @Composable (Modifier) -> Unit = { modifier ->
-                OutlinedButton(
-                    onClick = aoVoltar,
-                    modifier = modifier.heightIn(min = 56.dp),
-                ) { Text(stringResource(Res.string.vpn_divulgacao_recusar), textAlign = TextAlign.Center) }
-            }
-            val aceitar: @Composable (Modifier) -> Unit = { modifier ->
-                BotaoGradiente(
-                    stringResource(Res.string.vpn_divulgacao_aceitar),
-                    {
-                        estado.religarVpn(sistema) { aceitou ->
-                            if (aceitou) aoVoltar() else recusadaSistema = true
-                        }
-                    },
-                    modifier,
-                    habilitado = leu,
-                )
-            }
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                val margem = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(12.dp)
-                if (LocalDensity.current.fontScale > 1.3f) {
-                    Column(margem, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        aceitar(Modifier.fillMaxWidth())
-                        recusar(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(margem.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        recusar(Modifier.weight(1f).fillMaxHeight())
-                        aceitar(Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
+    TelaDivulgacao(
+        tituloBarra = stringResource(Res.string.vpn_titulo),
+        icone = Res.drawable.ic_vpn_lock,
+        descricaoIcone = stringResource(Res.string.vpn_titulo),
+        rotuloAceitar = stringResource(Res.string.vpn_divulgacao_aceitar),
+        rotuloRecusar = stringResource(Res.string.vpn_divulgacao_recusar),
+        aoVoltar = aoVoltar,
+        aoRecusar = aoVoltar,
+        aoAceitar = {
+            estado.religarVpn(sistema) { aceitou ->
+                if (aceitou) aoVoltar() else recusadaSistema = true
             }
         },
-    ) { margens ->
-        Column(
-            Modifier.fillMaxSize().padding(margens).verticalScroll(rolagem).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_vpn_lock),
-                stringResource(Res.string.vpn_titulo),
-                Modifier.size(48.dp),
-                MaterialTheme.colorScheme.primary,
-            )
+    ) {
+        Text(
+            stringResource(Res.string.vpn_divulgacao_titulo),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(stringResource(Res.string.vpn_divulgacao_corpo), style = MaterialTheme.typography.bodyLarge)
+        if (recusadaSistema) {
             Text(
-                stringResource(Res.string.vpn_divulgacao_titulo),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
+                stringResource(Res.string.vpn_permissao_recusada),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyLarge,
             )
-            Text(stringResource(Res.string.vpn_divulgacao_corpo), style = MaterialTheme.typography.bodyLarge)
-            if (recusadaSistema) {
-                Text(
-                    stringResource(Res.string.vpn_permissao_recusada),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                OutlinedButton(
-                    onClick = { estado.fluxo = estado.fluxo.voltar()?.voltar() ?: estado.fluxo },
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) { Text(stringResource(Res.string.vpn_escolher_dns)) }
-            }
+            OutlinedButton(
+                onClick = { estado.fluxo = estado.fluxo.voltarParaSites() },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(stringResource(Res.string.vpn_escolher_dns)) }
         }
     }
 }
@@ -343,16 +304,8 @@ fun DivulgacaoVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
 /** DESIGN 5.6: controle da VPN local, conflitos e lista pessoal. */
 @Composable
 fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
-    var tique by remember { mutableIntStateOf(0) }
-    val dono = LocalLifecycleOwner.current
-    LaunchedEffect(dono) {
-        dono.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                tique++
-                delay(500)
-            }
-        }
-    }
+    var recarregar by remember { mutableIntStateOf(0) }
+    val tique = cadaSegundo(500L) + recarregar
     val ativa = remember(tique) { sistema.vpnAtiva() }
     val outraVpn = remember(tique) { sistema.outraVpnAtiva() }
     val conflitoDns = remember(tique) { dnsEstritoConflitaComVpn(sistema.dnsPrivado()) }
@@ -364,7 +317,7 @@ fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         if (estado.adicionarSitePessoal(sistema, entrada)) {
             entrada = ""
             erroDominio = false
-            tique++
+            recarregar++
         } else {
             erroDominio = true
         }
@@ -433,7 +386,7 @@ fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
         OutlinedButton(
             onClick = {
                 estado.desligarVpnPeloApp(sistema)
-                tique++
+                recarregar++
             },
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) { Text(stringResource(Res.string.vpn_desligar)) }
@@ -485,7 +438,7 @@ fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
                 modifier = modifier.heightIn(min = 56.dp),
             ) { Text(stringResource(Res.string.lista_pessoal_adicionar)) }
         }
-        if (LocalDensity.current.fontScale > 1.3f) {
+        if (LocalDensity.current.fontScale > ESCALA_FONTE_EMPILHAR) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 campoDominio(Modifier.fillMaxWidth())
                 botaoAdicionar(Modifier.fillMaxWidth())
@@ -526,7 +479,7 @@ fun TelaVpn(sistema: Sistema, estado: EstadoApp, aoVoltar: () -> Unit) {
                         IconButton(
                             onClick = {
                                 estado.removerSitePessoal(sistema, dominio)
-                                tique++
+                                recarregar++
                             },
                         ) {
                             Icon(

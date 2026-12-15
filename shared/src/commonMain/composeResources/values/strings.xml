@@ -179,7 +179,6 @@
     <string name="ocultar_senha">Hide password</string>
     <string name="senha_definida">Password set</string>
     <string name="digite_senha">Enter the control password</string>
-    <string name="para_pausar">To pause protection for %1$d min.</string>
     <string name="para_salvar">To save the changes to the blocking.</string>
     <string name="para_desligar_admin">To stop making uninstalling harder.</string>
     <string name="para_senha">To change or remove the password.</string>
@@ -315,4 +314,5 @@
     <string name="vpn_conflito_dns_inicio_texto">Strict Private DNS is active and may bypass the filter and slow down browsing. Set Private DNS to Automatic or Off.</string>
     <string name="vpn_passo_ligar_texto">Turn on the local VPN below to finish setup and unlock your personal blocklist.</string>
     <string name="pausa_restam_qtd">%1$d left today</string>
+    <string name="pausa_resta_uma">1 left today</string>
 </resources>

@@ -341,6 +341,18 @@ class EstadoAppSenhaTest {
     }
 
     @Test
+    fun `RN-52 estado voltar saindo de Pagina DNS limpa dnsEmConfiguracao`() {
+        estado.fluxo = estado.fluxo.abrirSites()
+        estado.salvarSites(sistema, MetodoSites.DNS_PRIVADO, PROVEDOR_PADRAO)
+        assertEquals(Pagina.DNS, estado.fluxo.pagina)
+        assertEquals(PROVEDOR_PADRAO, estado.dnsEmConfiguracao)
+
+        estado.voltar()
+        assertEquals(Pagina.SITES, estado.fluxo.pagina)
+        assertNull(estado.dnsEmConfiguracao)
+    }
+
+    @Test
     fun `RN-52 confirmarDnsVerificado vindo de VPN_LOCAL desliga VPN e grava DNS_PRIVADO`() {
         val comVpn = ConfigBloqueio(setOf(Recurso.YT_SHORTS), metodoSites = MetodoSites.VPN_LOCAL)
         sistema.config = comVpn

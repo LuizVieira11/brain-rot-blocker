@@ -1,7 +1,6 @@
 package com.luizvieira11.brainrotblocker.ui
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -42,10 +41,6 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         private set
     var pendente by mutableStateOf<Operacao?>(null)
         private set
-    var minutosPausa by mutableIntStateOf(15)
-
-    /** A Início pausa quando vê. */
-    var pausaLiberada by mutableStateOf(false)
 
     /** A Início mostra o aviso e oferece o administrador (RN-45). */
     var senhaCriada by mutableStateOf(false)
@@ -100,16 +95,15 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         fluxo = fluxo.voltar() ?: return
         when (op) {
             Operacao.SALVAR_BLOQUEIO -> gravar(sistema)
-            Operacao.PAUSAR -> pausaLiberada = true
             Operacao.DESLIGAR_ADMIN -> desligarAdmin(sistema)
             Operacao.SENHA -> fluxo = fluxo.abrirSenha()
             Operacao.HISTORICO -> fluxo = fluxo.abrirHistorico()
-            Operacao.RETOMAR, Operacao.CANCELAR_ESPERA, Operacao.DESBLOQUEAR_QUEBRADO, Operacao.LIGAR_ADMIN -> Unit
+            Operacao.PAUSAR, Operacao.RETOMAR, Operacao.CANCELAR_ESPERA, Operacao.DESBLOQUEAR_QUEBRADO,
+            Operacao.LIGAR_ADMIN -> Unit
             Operacao.PAUSAS -> pausasPendentes?.let { gravarPausas(sistema, it) }
             Operacao.SITES -> sitesPendentes?.let { gravarSites(sistema, it.first, it.second) }
             Operacao.DESLIGAR_VPN -> executarDesligarVpn(sistema)
             Operacao.REMOVER_SITE -> siteRemoverPendente?.let { executarRemoverSite(sistema, it) }
-            Operacao.RELIGAR_VPN -> Unit
         }
     }
 
@@ -192,6 +186,11 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
         dnsEmConfiguracao = null
     }
 
+    fun voltar() {
+        if (fluxo.pagina == Pagina.DNS) cancelarDnsEmConfiguracao()
+        fluxo.voltar()?.let { fluxo = it }
+    }
+
     var siteRemoverPendente by mutableStateOf<String?>(null)
         private set
 
@@ -200,7 +199,7 @@ class EstadoApp(primeiroUso: Boolean) : ViewModel() {
     }
 
     private fun executarDesligarVpn(sistema: Sistema) {
-        sistema.salvarSites(vpnDesligadaPeloApp(sistema.lerSites()))
+        sistema.salvarSites(vpnDesligadaPeloApp())
         sistema.desligarVpn()
     }
 

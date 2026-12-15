@@ -1,7 +1,9 @@
 package com.luizvieira11.brainrotblocker
 
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
@@ -10,7 +12,6 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import com.luizvieira11.brainrotblocker.regras.MetodoSites
-import com.luizvieira11.brainrotblocker.regras.concluirEsqueci
 import com.luizvieira11.brainrotblocker.regras.navegadoresBloqueados
 import com.luizvieira11.brainrotblocker.regras.temSenha
 import com.luizvieira11.brainrotblocker.regras.textoVpnAtiva
@@ -74,33 +75,25 @@ internal class DnsVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACAO_DESLIGAR_APP) {
-            preferencias.salvarSites(vpnDesligadaPeloApp(preferencias.lerSites()))
+            preferencias.salvarSites(vpnDesligadaPeloApp())
             encerrar()
             return START_NOT_STICKY
         }
 
-        if (prepare(this) != null) {
-            tratarQuedaPorFora()
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        if (!iniciarPrimeiroPlano()) {
-            tratarQuedaPorFora()
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        if (tun == null && !abrirTunel()) {
-            tratarQuedaPorFora()
-            stopSelf()
-            return START_NOT_STICKY
+        if (prepare(this) != null || !iniciarPrimeiroPlano() || (tun == null && !abrirTunel())) {
+            return falharEParar()
         }
 
         ativa = true
         val tma = preferencias.tempoAtual().tma
         preferencias.salvarSites(observarVpn(preferencias.lerSites(), ativa = true, tma = tma).first)
         return START_STICKY
+    }
+
+    private fun falharEParar(): Int {
+        tratarQuedaPorFora()
+        stopSelf()
+        return START_NOT_STICKY
     }
 
     override fun onRevoke() {
@@ -173,7 +166,7 @@ internal class DnsVpnService : VpnService() {
             .addDnsServer(VPN_IPV6_DNS)
         try {
             builder.addDisallowedApplication(packageName)
-        } catch (_: Exception) {
+        } catch (_: PackageManager.NameNotFoundException) {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
@@ -252,16 +245,7 @@ internal class DnsVpnService : VpnService() {
     private fun tratarQuedaPorFora() {
         val config = preferencias.lerConfig() ?: return
         if (config.metodoSites != MetodoSites.VPN_LOCAL) return
-        val tma = preferencias.tempoAtual().tma
-        val antes = preferencias.lerSites()
-        val (depois, avisa) = observarVpn(antes, ativa = false, tma = tma)
-        preferencias.salvarSites(depois)
-        val temSenha = temSenha(concluirEsqueci(preferencias.lerSenha(), tma), tma)
-        eventosSites(antes, depois, temSenha, MetodoSites.VPN_LOCAL).forEach { preferencias.registrar(it) }
-        if (avisa) {
-            val nav = navegadoresBloqueados(temSenha, MetodoSites.VPN_LOCAL, depois)
-            runBlocking { notificarSites(this@DnsVpnService, textoVpnDerrubada(nav)) }
-        }
+        registrarQuedaVpn(this, preferencias, preferencias.tempoAtual().tma)
     }
 
     companion object {
@@ -271,5 +255,17 @@ internal class DnsVpnService : VpnService() {
         @Volatile
         var ativa: Boolean = false
             private set
+    }
+}
+
+internal fun registrarQuedaVpn(context: Context, preferencias: Preferencias, tma: Long) {
+    val antes = preferencias.lerSites()
+    val (depois, avisa) = observarVpn(antes, ativa = false, tma = tma)
+    preferencias.salvarSites(depois)
+    val temSenha = temSenha(preferencias.lerSenha(), tma)
+    eventosSites(antes, depois, temSenha, MetodoSites.VPN_LOCAL).forEach { preferencias.registrar(it) }
+    if (avisa) {
+        val nav = navegadoresBloqueados(temSenha, MetodoSites.VPN_LOCAL, depois)
+        runBlocking { notificarSites(context, textoVpnDerrubada(nav)) }
     }
 }

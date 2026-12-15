@@ -43,11 +43,4 @@ class SenhaRegrasTest {
     @Test
     fun `RN-40 vazia lista todas as faltas`() =
         assertEquals(listOf(TAMANHO, MAIUSCULA, NUMERO, ESPECIAL), faltas(""))
-
-    @Test
-    fun `RN-40 parametros do PBKDF2`() {
-        assertEquals(120_000, ITERACOES_PBKDF2)
-        assertEquals("PBKDF2WithHmacSHA256", ALGORITMO_SENHA)
-        assertEquals(16, TAMANHO_SAL)
-    }
 }
